@@ -3,6 +3,7 @@ package whimkin.ui;
 import javafx.geometry.*;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+import javafx.scene.Group;
 import whimkin.model.*;
 
 final class CreatorPanel extends VBox {
@@ -10,11 +11,12 @@ final class CreatorPanel extends VBox {
     final TextField houseName=new TextField("Cottage 1");
     private final EditorController controller;
     private final EditorViewModel vm;
-    private final VBox list=new VBox(6);
+    private final VBox list=new VBox(8);
+    final VBox whimkinsSection=new VBox(12);
     CreatorPanel(EditorController controller) {
         super(12); this.controller=controller; vm=controller.vm; getStyleClass().add("rail-content");
-        list.setAlignment(Pos.TOP_CENTER);
-        list.setFillWidth(false);
+        list.setAlignment(Pos.TOP_LEFT);
+        list.setFillWidth(true);
         Label title=Theme.label("Make a Whimkin","panel-title");
         DragSupport.source(form.preview,vm,()->"new-creature");
         Button place=Theme.button("Place on tile…",()->placeDialog(false));
@@ -27,7 +29,8 @@ final class CreatorPanel extends VBox {
         VBox house=new VBox(8,Theme.label("A place to call home","panel-title"),houseName,token,
                 Theme.button("Place house on tile…",()->placeDialog(true)));
         house.disableProperty().bind(maker.disableProperty());
-        getChildren().addAll(maker,new Separator(),house,new Separator(),Theme.label("Whimkins","panel-title"),list);
+        getChildren().addAll(maker,new Separator(),house);
+        whimkinsSection.getChildren().addAll(new Separator(),Theme.label("Whimkins","panel-title"),list);
         vm.snapshot.addListener((o,a,b)->{renderList();if(b!=null&&houseName.getText().matches("Cottage \\d+")){
             int n=1;while(hasHouseName("Cottage "+n))n++;houseName.setText("Cottage "+n);
         }}); vm.matches.addListener((o,a,b)->renderList());
@@ -51,21 +54,34 @@ final class CreatorPanel extends VBox {
         for(Creature c:vm.state().creatures()) {
             if(!vm.matches.get().contains(c.id()))continue;
             House home=vm.home(c.id());
-            CreatureNode portrait = new CreatureNode(c.appearance(), c.spiritType(), 28);
-            portrait.setTranslateX(0);
-            portrait.setTranslateY(0);
-            StackPane avatar = new StackPane(portrait);
-            avatar.setMinSize(32, 32);
-            avatar.setPrefSize(32, 32);
+            CreatureNode portrait = new CreatureNode(c.appearance(), c.spiritType(), 36);
+            // Group measures the transformed artwork, rather than its original 64px drawing space.
+            StackPane avatar = new StackPane(new Group(portrait));
+            avatar.getStyleClass().add("creature-avatar");
+            avatar.setMinSize(44, 44);
+            avatar.setPrefSize(44, 44);
+            avatar.setMaxSize(44, 44);
 
-            Label detail = Theme.label(Theme.emblem(c.spiritType()) + " " + Theme.typeName(c.spiritType())
-                    + " · " + (home == null ? "no home" : home.name()), "muted");
-            VBox labels = new VBox(1, new Label(c.name()), detail);
+            Label name = new Label(c.name());
+            name.getStyleClass().add("creature-name");
+            name.setMinWidth(0); name.setMaxWidth(Double.MAX_VALUE);
+            Label spirit = new Label(Theme.emblem(c.spiritType()) + " " + Theme.typeName(c.spiritType()));
+            spirit.getStyleClass().add("creature-spirit");
+            spirit.setStyle("-fx-background-color: " + Theme.tint(c.spiritType()) + ";");
+            Label homeLabel = Theme.label(home == null ? "No home yet" : home.name(), "creature-home");
+            homeLabel.setWrapText(false); homeLabel.setMinWidth(0); homeLabel.setMaxWidth(Double.MAX_VALUE);
+            VBox labels = new VBox(3, name, spirit, homeLabel);
             labels.setMinWidth(0);
-            HBox content = new HBox(8, avatar, labels);
-            content.setAlignment(Pos.CENTER);
+            HBox.setHgrow(labels, Priority.ALWAYS);
+            HBox content = new HBox(12, avatar, labels);
+            content.setMinWidth(0); content.setAlignment(Pos.CENTER_LEFT);
             Button row = new Button();
+            row.setMinWidth(0); row.setMaxWidth(Double.MAX_VALUE);
             row.setGraphic(content);
+            row.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+            content.prefWidthProperty().bind(row.widthProperty().subtract(24));
+            row.setTooltip(new Tooltip(c.name() + " · " + Theme.typeName(c.spiritType())
+                    + "\n" + (home == null ? "No home yet" : home.name())));
             row.getStyleClass().add("creature-row");
             if(c.id().equals(vm.selection.get()))row.getStyleClass().add("selected-row");
             row.setAccessibleText(c.name()+", "+Theme.typeName(c.spiritType())+", "+(home==null?"no home":home.name()));

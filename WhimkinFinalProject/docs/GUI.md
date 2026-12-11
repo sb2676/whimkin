@@ -81,7 +81,7 @@ The JAR is thin and requires the dependency directory. On Linux/macOS, replace t
 ## 5. First tour
 
 1. In the Grove Hall, click **Load sample groves** once. It creates Fern, Mist, and Ember Grove, each with four Whimkins and three houses. Seeding never overwrites existing records; a second attempt reports that the sample IDs already exist.
-2. Open **Fern Grove**. The creator is on the left, the meadow is in the center, and the inspector and Under the Hood panel are on the right.
+2. Open **Fern Grove**. The creator is on the left, the meadow is in the center, and the inspector is on the right. **Under the Hood** is a collapsible section at the bottom of the right column; click its heading to reveal database status and demo tools. It starts closed to give the inspector more room.
 3. Use **+ New grove** in the Hall to make your own grove. The dimensions are 1–50 on each axis and stay fixed after creation. Names contain 1–40 characters.
 4. Change the Whimkin name, spirit, body color, and body shape. The preview updates immediately. Spirit type changes the badge, independently of the body color.
 5. Drag the preview onto an empty tile, or use **Place on tile…** and enter zero-based X/Y coordinates. Create a house the same way using its token or **Place house on tile…**.
@@ -106,11 +106,11 @@ Use a new 6 by 5 grove for editing tests. The sample-specific query checks below
 | House removal | Remove an occupied house | The confirmation explains that deletion is permanent. After confirming, the creatures remain on their tiles and become unassigned |
 | Undo | Place empty house A, then empty house B; click **Undo Last Placement** | Only B disappears. No older history is restored |
 | Undo eligibility | Place a house and assign a resident, or move that house | **Undo Last Placement** is disabled. Unassigning the residents makes the cottage eligible again if it is still on its placement tile |
-| Prefix search | In untouched Fern Grove search `Em` | Only Ember remains in the left list; other creatures are dimmed |
+| Prefix search | In untouched Fern Grove search `Em` | Only Ember remains in the Whimkins list in the right panel; other creatures are dimmed |
 | Literal prefix | Search `.*` | It is treated as literal text, not a wildcard |
 | Combined filters | Clear search, choose Fire, then toggle Unassigned only | Filters intersect. In untouched Fern Grove, Ember is Fire and housed, so the combination has no matches |
 | Unassigned filter | Clear spirit/search; enable Unassigned only in Fern Grove | Zephyr is the only result |
-| Dashboard | Clear selection in untouched Fern Grove | One creature per spirit, 3 houses, 3 free resident spots, and 23 empty tiles |
+| Inspector overview | Clear selection | Grove name, a selection hint, and cottage shortcuts; no grove statistics or count bars |
 | Cache expiry | Keep the editor open without editing or Refresh; watch Under the Hood for at least 31 seconds | The real TTL decreases, then says Missing / expired. Polling does not refill the state cache |
 | Cache refresh | Edit an object after expiry or click Refresh | State is fetched again and the TTL resets to approximately 30 seconds; log labels service sequences as Expected steps |
 | Redis reconstruction | Click Simulate Redis loss, confirm, then **Rebuild Redis Grid** | Only the current grid key is deleted; the read-only banner appears; MongoDB objects remain visible; recovery rebuilds exact ownership and restores editing |
@@ -208,6 +208,6 @@ To run only the GUI workflow, retain the isolated configuration and use `mvn -Pg
 | Sample IDs already exist | Open the existing samples. Seed intentionally does not replace them |
 | Needs recovery / editing disabled | Choose **Rebuild Redis Grid** in the Hall menu, banner, or Under the Hood. The action rebuilds tile occupancy from the saved grove. If it fails, editing stays paused and MongoDB remains readable |
 | No search results | Prefix search is case-sensitive and intersects spirit and unassigned filters |
-| Long forms/lists are cut off | Scroll the left rail or inspector independently; Under the Hood stays visible |
+| Long forms/lists are cut off | Scroll the left rail or inspector independently; collapse Under the Hood to give the inspector more room |
 
 Close the window to queue client cleanup after accepted backend work. To stop the normal database project while retaining saved groves, run `docker compose down`. To reduce motion, launch the packaged variant with `java -Dwhimkin.reduceMotion=true ...` using the rest of the packaged command above.

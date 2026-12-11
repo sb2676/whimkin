@@ -23,7 +23,7 @@ final class EditorView extends BorderPane {
     EditorView(EditorController controller) {
         this.controller=controller;vm=controller.vm;
         CreatorPanel creator=new CreatorPanel(controller);grid=new GridView(controller,creator);
-        InspectorPanel inspector=new InspectorPanel(controller);UnderTheHoodPanel hood=new UnderTheHoodPanel(controller);
+        InspectorPanel inspector=new InspectorPanel(controller,creator.whimkinsSection);UnderTheHoodPanel hood=new UnderTheHoodPanel(controller);
         name.getStyleClass().add("grove-name");name.setOnAction(e->EditorDialogs.rename(getScene().getWindow(),"Rename grove",vm.state().grove().name(),n->controller.renameGrove(vm.groveId(),n)));
         undo=Theme.button("Undo Last Placement",controller::undo);
         undo.setAccessibleText("Undo last cottage placement. Control Z.");
@@ -46,7 +46,11 @@ final class EditorView extends BorderPane {
         VBox header=new VBox(12,top,filters,banner);header.getStyleClass().add("editor-header");setTop(header);
         ScrollPane left=new ScrollPane(creator);left.setFitToWidth(true);left.setPrefWidth(300);left.setMinWidth(300);left.setMaxWidth(300);left.getStyleClass().add("left-rail");
         ScrollPane inspectScroll=new ScrollPane(inspector);inspectScroll.setFitToWidth(true);inspectScroll.setMinHeight(90);VBox.setVgrow(inspectScroll,Priority.ALWAYS);
-        VBox right=new VBox(inspectScroll,hood);right.setPrefWidth(340);right.setMinWidth(340);right.setMaxWidth(340);right.getStyleClass().add("right-rail");
+        TitledPane databaseDrawer=new TitledPane("Under the Hood",hood);
+        databaseDrawer.setId("database-drawer");databaseDrawer.getStyleClass().add("database-drawer");
+        databaseDrawer.setAnimated(false);databaseDrawer.setExpanded(false);
+        databaseDrawer.setAccessibleText("Under the Hood. Expand for database status, operation log and demo tools.");
+        VBox right=new VBox(inspectScroll,databaseDrawer);right.setPrefWidth(340);right.setMinWidth(340);right.setMaxWidth(340);right.getStyleClass().add("right-rail");
         setLeft(left);setCenter(grid);setRight(right);
         Label activity=Theme.label("","muted");activity.textProperty().bind(vm.activity);activity.setPadding(new Insets(8,16,8,16));setBottom(activity);
         vm.snapshot.addListener((o,a,b)->update());vm.busy.addListener((o,a,b)->update());

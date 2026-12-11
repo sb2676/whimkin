@@ -12,7 +12,7 @@ mvn -Pgui clean verify
 mvn -Pgui javafx:run
 ```
 
-On this machine, set `$env:JAVA_HOME = 'C:\Program Files\Java\jdk-25.0.5.1'` if Maven reports JDK 17. The GUI provides the Grove Hall, shape-based creature art, drag-and-drop placement/movement, residents, search, statistics, undo, recovery, and an always-visible Under the Hood panel with actual Redis keys/TTL and expected operation steps. Start with **Load sample groves**, then open Fern Grove. Close the GUI before a clean rebuild or running another writer such as the CLI.
+On this machine, set `$env:JAVA_HOME = 'C:\Program Files\Java\jdk-25.0.5.1'` if Maven reports JDK 17. The GUI provides the Grove Hall, shape-based creature art, drag-and-drop placement/movement, residents, search, statistics, undo, recovery, and a collapsible Under the Hood section with actual Redis keys/TTL and expected operation steps. It starts closed to give the inspector more space. Start with **Load sample groves**, then open Fern Grove. Close the GUI before a clean rebuild or running another writer such as the CLI.
 
 ## Build and run
 
