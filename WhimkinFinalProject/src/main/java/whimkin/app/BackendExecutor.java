@@ -14,10 +14,23 @@ public final class BackendExecutor implements AutoCloseable {
     });
     private boolean closed;
 
+    /**
+     * Creates a single backend worker with the supplied callback executor.
+     *
+     * @param callbacks executor that receives task callbacks
+     */
     public BackendExecutor(Executor callbacks) {
         this.callbacks = Objects.requireNonNull(callbacks);
     }
 
+    /**
+     * Queues a task and dispatches its result or failure through the callback executor.
+     *
+     * @param <T> type of the result returned by the operation
+     * @param operation backend work to perform
+     * @param success handler for a successful result
+     * @param failure handler for a failed result
+     */
     public synchronized <T> void submit(Callable<T> operation, Consumer<T> success, Consumer<Throwable> failure) {
         Objects.requireNonNull(operation);
         Objects.requireNonNull(success);
@@ -44,6 +57,9 @@ public final class BackendExecutor implements AutoCloseable {
         worker.shutdown();
     }
 
+    /**
+     * Stops accepting work and drains tasks already accepted by the worker.
+     */
     @Override
     public void close() {
         shutdown(() -> { });

@@ -6,7 +6,15 @@ import org.junit.jupiter.api.Test;
 import whimkin.app.BackendExecutor;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests worker ordering, callback dispatch, and orderly backend shutdown.
+ */
 class BackendExecutorTest {
+    /**
+     * Checks that one worker executes tasks in order and dispatches success and failure callbacks.
+     *
+     * @throws Exception if the test operation cannot complete
+     */
     @Test
     void runsInOrderOnOneWorkerAndMarshalsSuccessAndFailureCallbacks() throws Exception {
         Thread caller = Thread.currentThread();
@@ -29,6 +37,12 @@ class BackendExecutorTest {
         assertEquals(1, workerThreads.size()); assertFalse(workerThreads.contains(caller));
     }
 
+    /**
+     * Checks that shutdown queues cleanup without blocking the caller and rejects later
+     * submissions.
+     *
+     * @throws Exception if the test operation cannot complete
+     */
     @Test
     void shutdownQueuesCleanupWithoutBlockingTheCallerAndRejectsNewWork() throws Exception {
         var release = new CountDownLatch(1); var started = new CountDownLatch(1); var cleaned = new CountDownLatch(1);

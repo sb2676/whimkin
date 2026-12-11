@@ -11,6 +11,10 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Real Redis types, atomic slot replacement, read-only inspection and legacy recovery. */
 @EnabledIfEnvironmentVariable(named="WHIMKIN_LIVE_TESTS",matches="true")
 class UndoRedisIntegrationTest {
+    /**
+     * Verifies single-entry list replacement, read-only inspection, legacy migration, and recovery
+     * of malformed Redis undo entries.
+     */
     @Test void keepsOneListEntryAndNormalizesValidLegacyUndoDuringRecovery() {
         String database=System.getenv("MONGODB_DATABASE");
         assertTrue(database!=null&&database.endsWith("_test"),"Use an isolated MongoDB database ending in _test");

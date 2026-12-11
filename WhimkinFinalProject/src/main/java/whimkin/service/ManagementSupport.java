@@ -14,18 +14,41 @@ import whimkin.exception.ConflictException;
 
 /** Shared write checks; callers hold the grove lock. */
 final class ManagementSupport {
+    /**
+     * Prevents instantiation of this utility class.
+     */
     private ManagementSupport() { }
 
+    /**
+     * Loads a grove or reports that it no longer exists.
+     *
+     * @param groves repository for saved groves
+     * @param id MongoDB identifier of the requested record
+     * @return the saved grove
+     */
     static Grove requireGrove(MongoGroveRepository groves, ObjectId id) {
         return groves.findById(id).orElseThrow(() -> new NotFoundException("Grove " + id + " does not exist."));
     }
 
+    /**
+     * Checks that a position lies within the grove's dimensions.
+     *
+     * @param grove grove record
+     * @param tile zero-based tile coordinates
+     */
     static void checkTile(Grove grove, Position tile) {
         if (tile == null || tile.x() >= grove.width() || tile.y() >= grove.height()) {
             throw new ValidationException("Tile is outside the grove.");
         }
     }
 
+    /**
+     * Executes a write while marking the cache dirty and blocks edits on an uncertain result.
+     *
+     * @param access per-grove readiness and locking
+     * @param id MongoDB identifier of the requested record
+     * @param operation backend work to perform
+     */
     static void write(GroveAccess access, ObjectId id, Runnable operation) {
         access.markCacheDirty(id);
         try {
@@ -36,6 +59,11 @@ final class ManagementSupport {
         }
     }
 
+    /**
+     * Requires a conditional database write to have matched its target.
+     *
+     * @param matched whether the database write matched its target
+     */
     static void confirmed(boolean matched) {
         if (!matched) throw new ConsistencyException("Object changed or disappeared during the operation.");
     }
@@ -65,6 +93,13 @@ final class ManagementSupport {
         }
     }
 
+    /**
+     * Invalidates the cached snapshot and blocks writes if cleanup fails.
+     *
+     * @param access per-grove readiness and locking
+     * @param cache Redis cache store
+     * @param id MongoDB identifier of the requested record
+     */
     static void invalidate(GroveAccess access, CacheStore cache, ObjectId id) {
         try {
             cache.invalidateState(id);

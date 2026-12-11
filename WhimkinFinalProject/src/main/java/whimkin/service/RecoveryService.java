@@ -21,6 +21,17 @@ public final class RecoveryService {
     private final UndoStore undo;
     private final CacheStore cache;
 
+    /**
+     * Connects recovery to the authoritative repositories and derived Redis stores.
+     *
+     * @param access per-grove readiness and locking
+     * @param groves repository for saved groves
+     * @param creatures repository for saved creatures
+     * @param houses repository for saved houses
+     * @param grid Redis occupancy store
+     * @param undo Redis placement undo store
+     * @param cache Redis cache store
+     */
     public RecoveryService(GroveAccess access, MongoGroveRepository groves, MongoCreatureRepository creatures,
                            MongoHouseRepository houses, GridStore grid, UndoStore undo, CacheStore cache) {
         this.access = access;
@@ -32,6 +43,11 @@ public final class RecoveryService {
         this.cache = cache;
     }
 
+    /**
+     * Validates a grove in MongoDB, repairs its Redis data, and re-enables editing after verification.
+     *
+     * @param groveId grove's MongoDB identifier
+     */
     public void recover(ObjectId groveId) {
         var lock = access.lock(groveId);
         lock.lock();

@@ -22,6 +22,17 @@ public final class HouseService {
     private final GridService grid;
     private final CacheStore cache;
 
+    /**
+     * Connects cottage and residency management to persistence, occupancy, and undo.
+     *
+     * @param access per-grove readiness and locking
+     * @param groves repository for saved groves
+     * @param houses repository for saved houses
+     * @param creatures repository for saved creatures
+     * @param grid service that verifies and updates tile occupancy
+     * @param cache Redis cache store
+     * @param undo Redis placement undo store
+     */
     public HouseService(GroveAccess access, MongoGroveRepository groves,
             MongoHouseRepository houses, MongoCreatureRepository creatures,
             GridService grid, CacheStore cache, UndoStore undo) {
@@ -34,6 +45,12 @@ public final class HouseService {
         this.cache = cache;
     }
 
+    /**
+     * Returns the cottages saved for the selected grove.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @return the cottages saved for the selected grove
+     */
     public List<House> listHouses(ObjectId groveId) {
         requireGrove(groves, groveId);
         return houses.findByGrove(groveId);
@@ -55,11 +72,26 @@ public final class HouseService {
         }
     }
 
+    /**
+     * Finds a saved cottage and verifies that it belongs to the grove.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @param id MongoDB identifier of the requested record
+     * @return the saved cottage
+     */
     private House requireHouse(ObjectId groveId, ObjectId id) {
         return houses.findById(id).filter(value -> value.groveId().equals(groveId))
                 .orElseThrow(() -> new NotFoundException("House " + id + " does not exist in this grove."));
     }
 
+    /**
+     * Places a cottage on a reserved tile and records the successful placement for undo.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @param name name to display, validate, or save
+     * @param position zero-based tile position
+     * @return the saved cottage
+     */
     public House placeHouse(ObjectId groveId, String name, Position position) {
         House value = new House(new ObjectId(), groveId, name, position, 2, List.of());
         var lock = access.lock(groveId);
@@ -80,6 +112,14 @@ public final class HouseService {
         }
     }
 
+    /**
+     * Updates a cottage name while preserving its position and residency.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @param id MongoDB identifier of the requested record
+     * @param name name to display, validate, or save
+     * @return the saved cottage
+     */
     public House renameHouse(ObjectId groveId, ObjectId id, String name) {
         var lock = access.lock(groveId);
         lock.lock();
@@ -96,6 +136,14 @@ public final class HouseService {
         }
     }
 
+    /**
+     * Moves a cottage to a reserved tile while keeping its resident assignments.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @param id MongoDB identifier of the requested record
+     * @param destination tile to move to
+     * @return the saved cottage
+     */
     public House moveHouse(ObjectId groveId, ObjectId id, Position destination) {
         var lock = access.lock(groveId);
         lock.lock();
@@ -118,6 +166,12 @@ public final class HouseService {
         }
     }
 
+    /**
+     * Deletes a cottage, freeing its tile and leaving its residents unassigned.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @param id MongoDB identifier of the requested record
+     */
     public void removeHouse(ObjectId groveId, ObjectId id) {
         var lock = access.lock(groveId);
         lock.lock();
@@ -137,6 +191,14 @@ public final class HouseService {
         }
     }
 
+    /**
+     * Adds a same-grove Whimkin to a cottage with capacity after checking for an existing home.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @param houseId cottage's MongoDB identifier
+     * @param creatureId creature's MongoDB identifier
+     * @return the saved cottage
+     */
     public House assignResident(ObjectId groveId, ObjectId houseId, ObjectId creatureId) {
         var lock = access.lock(groveId);
         lock.lock();
@@ -161,6 +223,14 @@ public final class HouseService {
         }
     }
 
+    /**
+     * Removes a Whimkin from the selected cottage's resident list.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @param houseId cottage's MongoDB identifier
+     * @param creatureId creature's MongoDB identifier
+     * @return the saved cottage
+     */
     public House unassignResident(ObjectId groveId, ObjectId houseId, ObjectId creatureId) {
         var lock = access.lock(groveId);
         lock.lock();
@@ -181,11 +251,23 @@ public final class HouseService {
         }
     }
 
+    /**
+     * Verifies that a creature exists and belongs to the grove.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @param creatureId creature's MongoDB identifier
+     */
     private void requireCreature(ObjectId groveId, ObjectId creatureId) {
         creatures.findById(creatureId).filter(c -> c.groveId().equals(groveId))
                 .orElseThrow(() -> new NotFoundException("Creature does not exist in this grove."));
     }
 
+    /**
+     * Removes the recorded cottage if it is still empty and occupies the recorded placement tile.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @return the cottage removed by undo
+     */
     public House undoLastPlacement(ObjectId groveId) {
         var lock = access.lock(groveId);
         lock.lock();

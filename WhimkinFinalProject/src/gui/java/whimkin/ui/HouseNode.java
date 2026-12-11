@@ -4,7 +4,16 @@ import javafx.scene.Group;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.*;
 
+/**
+ * Vector cottage graphic with indicators for resident occupancy.
+ */
 public final class HouseNode extends Group {
+    /**
+     * Draws a cottage scaled to the requested size with one lit indicator per resident.
+     *
+     * @param residents resident IDs or number of assigned residents
+     * @param size requested drawing size in pixels
+     */
     public HouseNode(int residents, double size) {
         Rectangle wall = new Rectangle(12, 26, 40, 31); wall.setArcWidth(6); wall.setArcHeight(6);
         wall.setFill(Color.web("#FFF3DC")); wall.setStroke(Color.web("#866F59")); wall.setStrokeWidth(1.5);

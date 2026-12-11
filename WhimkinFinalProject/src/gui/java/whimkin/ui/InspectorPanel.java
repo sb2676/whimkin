@@ -10,16 +10,28 @@ import javafx.util.StringConverter;
 import org.bson.types.ObjectId;
 import whimkin.model.*;
 
+/**
+ * Details and editing controls for the selected Whimkin or cottage.
+ */
 final class InspectorPanel extends VBox {
     private final EditorController controller;
     private final EditorViewModel vm;
     private final Node whimkinsSection;
+    /**
+     * Wires the inspector to the active editor state and selection.
+     *
+     * @param controller controller for the current editor
+     * @param whimkinsSection node containing the Whimkin roster
+     */
     InspectorPanel(EditorController controller,Node whimkinsSection) {
         super(12); this.controller=controller;vm=controller.vm;getStyleClass().add("inspector-content");
         this.whimkinsSection=whimkinsSection;
         vm.snapshot.addListener((o,a,b)->render());vm.selection.addListener((o,a,b)->render());
         vm.busy.addListener((o,a,b)->setDisable(b));render();
     }
+    /**
+     * Shows the selected object's details or the grove overview.
+     */
     private void render() {
         getChildren().clear();if(vm.state()==null)return;
         getChildren().add(Theme.label("Inspector","eyebrow"));
@@ -28,6 +40,9 @@ final class InspectorPanel extends VBox {
         if(c!=null)creature(c);else if(h!=null)house(h);else dashboard();
         getChildren().add(whimkinsSection);
     }
+    /**
+     * Shows introductory text and shortcuts to the grove's cottages.
+     */
     private void dashboard() {
         getChildren().add(header(vm.state().grove().name(),"Select a Whimkin or cottage to view its details.",new HouseNode(0,40),null));
         if(!vm.state().houses().isEmpty())getChildren().add(Theme.label("Cottages","inspector-section-title"));
@@ -42,6 +57,11 @@ final class InspectorPanel extends VBox {
             row.setMaxWidth(Double.MAX_VALUE);getChildren().add(row);
         }
     }
+    /**
+     * Shows the selected Whimkin's appearance, position, and residency controls.
+     *
+     * @param c creature record to use
+     */
     private void creature(Creature c) {
         getChildren().add(header(c.name(),"Tile "+EditorViewModel.tile(c.position()),new CreatureNode(c.appearance(),c.spiritType(),40),c.spiritType()));
         CreatureForm form=new CreatureForm();form.set(c);
@@ -56,12 +76,32 @@ final class InspectorPanel extends VBox {
         VBox editing=new VBox(12,card(Theme.label("Appearance & name","inspector-section-title"),form,save),card(homeRow),remove);bindEditing(editing);
         getChildren().addAll(editing,Theme.label("Alt + arrows in the grid to move this friend.","muted"));
     }
+    /**
+     * Shows cottage details, resident slots, and management controls.
+     *
+     * @param h cottage record to use
+     */
     private void house(House h) {
         getChildren().add(header(h.name(),"Tile "+EditorViewModel.tile(h.position())+" · "+h.residentIds().size()+" of 2 residents",new HouseNode(h.residentIds().size(),40),null));
         TextField name=new TextField(h.name());name.setAccessibleText("Selected house name");
         ComboBox<Creature> choices=new ComboBox<>();choices.getItems().setAll(vm.state().creatures());choices.setMaxWidth(Double.MAX_VALUE);choices.setPromptText("Choose a Whimkin…");choices.setAccessibleText("Resident to assign");
         choices.setMinWidth(0);
-        choices.setConverter(new StringConverter<>(){public String toString(Creature c){return c==null?"":c.name();}public Creature fromString(String s){return null;}});
+        choices.setConverter(new StringConverter<>(){
+            /**
+             * Displays a creature's name in the resident selector.
+             *
+             * @param c creature record to use
+             * @return the formatted text
+             */
+            public String toString(Creature c){return c==null?"":c.name();}
+            /**
+             * Returns no selection because the resident selector accepts only existing creatures.
+             *
+             * @param s text from the selector
+             * @return {@code null} because free-form input is unsupported
+             */
+            public Creature fromString(String s){return null;}
+        });
         Button assign=Theme.button("Assign resident",()->{if(choices.getValue()!=null)controller.assign(h.id(),choices.getValue().id());});assign.disableProperty().bind(choices.valueProperty().isNull());
         assign.setMaxWidth(Double.MAX_VALUE);assign.getStyleClass().add("primary");
         VBox residents=card(new HBox(8,Theme.label("Residents","inspector-section-title"),Theme.spacer(),Theme.label(h.residentIds().size()+" / 2","chip")),
@@ -97,18 +137,54 @@ final class InspectorPanel extends VBox {
         editing.getChildren().addAll(card(Theme.label("Cottage name","inspector-section-title"),name,rename),remove);
         bindEditing(editing);getChildren().add(editing);
     }
+    /**
+     * Wraps inspector content in a styled card.
+     *
+     * @param children nodes to place in the container
+     * @return the configured display card
+     */
     private VBox card(Node... children){VBox box=new VBox(10,children);box.getStyleClass().add("inspector-card");return box;}
+    /**
+     * Creates a centered Whimkin portrait for the inspector.
+     *
+     * @param art artwork to put in the portrait
+     * @param size requested drawing size in pixels
+     * @return the configured portrait container
+     */
     private StackPane avatar(Node art,double size){StackPane frame=new StackPane(new Group(art));frame.getStyleClass().add("creature-avatar");frame.setMinSize(size,size);frame.setPrefSize(size,size);frame.setMaxSize(size,size);return frame;}
+    /**
+     * Creates a label for the Whimkin's spirit type.
+     *
+     * @param type spirit type to query or display
+     * @return the configured label
+     */
     private Label spiritBadge(SpiritType type){Label badge=Theme.label(Theme.emblem(type)+" "+Theme.typeName(type),"creature-spirit");badge.setWrapText(false);badge.setStyle("-fx-background-color: "+Theme.tint(type)+";");return badge;}
+    /**
+     * Builds a heading for an inspector section.
+     *
+     * @param title title to show in the interface
+     * @param subtitle secondary text in the heading
+     * @param art artwork to put in the portrait
+     * @param type spirit type to query or display
+     * @return the configured layout container
+     */
     private VBox header(String title,String subtitle,Node art,SpiritType type){
         Label name=Theme.label(title,"inspector-profile-name");name.setMinWidth(0);
         VBox text=new VBox(4,name,Theme.label(subtitle,"creature-home"));if(type!=null)text.getChildren().add(spiritBadge(type));
         text.setMinWidth(0);HBox.setHgrow(text,Priority.ALWAYS);
         HBox row=new HBox(12,avatar(art,52),text);row.setAlignment(Pos.CENTER_LEFT);return card(row);
     }
+    /**
+     * Disables a form while the grove cannot accept edits.
+     *
+     * @param editing container holding the editable controls
+     */
     private void bindEditing(VBox editing) {
         editing.disableProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(()->!vm.writable(),vm.busy,vm.snapshot));
     }
+    /**
+     * Confirms removal of the selected object before sending the edit.
+     */
     void removeSelected() {
         if(!vm.writable()||vm.selection.get()==null)return;
         Creature c=vm.creature(vm.selection.get());House h=vm.house(vm.selection.get());if(c==null&&h==null)return;

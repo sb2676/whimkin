@@ -7,6 +7,13 @@ import whimkin.model.House;
 
 /** Assembled state for a grove read. */
 public record GroveState(Grove grove, List<Creature> creatures, List<House> houses) {
+    /**
+     * Creates a grove snapshot with defensive copies of its occupant lists.
+     *
+     * @param grove grove record
+     * @param creatures creature records or repository
+     * @param houses cottage records or repository
+     */
     public GroveState {
         java.util.Objects.requireNonNull(grove);
         creatures = List.copyOf(creatures);

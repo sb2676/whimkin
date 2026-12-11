@@ -22,6 +22,11 @@ public final class WhimkinFxApplication extends Application {
     private EditorView editor;
     private GroveHallView hall;
 
+    /**
+     * Initializes JavaFX, starts the backend connection, and displays the startup screen.
+     *
+     * @param stage primary JavaFX window
+     */
     @Override
     public void start(Stage stage) {
         if (getParameters().getRaw().contains("--check-runtime")) {
@@ -61,6 +66,9 @@ public final class WhimkinFxApplication extends Application {
         polling.setCycleCount(Animation.INDEFINITE); polling.play(); controller.connect();
     }
 
+    /**
+     * Switches between the startup, Grove Hall, and editor views.
+     */
     private void showScreen() {
         var vm=controller.vm;
         if (!vm.connected.get()) {
@@ -80,6 +88,9 @@ public final class WhimkinFxApplication extends Application {
         }
     }
 
+    /**
+     * Stops inspection polling and closes the backend controller.
+     */
     @Override
     public void stop() {
         polling.stop(); toastLifetime.stop();

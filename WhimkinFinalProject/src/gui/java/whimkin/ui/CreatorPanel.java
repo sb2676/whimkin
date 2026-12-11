@@ -6,6 +6,9 @@ import javafx.scene.layout.*;
 import javafx.scene.Group;
 import whimkin.model.*;
 
+/**
+ * Left editor rail with the creation forms and the filtered roster of Whimkins in the grove.
+ */
 final class CreatorPanel extends VBox {
     final CreatureForm form=new CreatureForm();
     final TextField houseName=new TextField("Cottage 1");
@@ -13,6 +16,11 @@ final class CreatorPanel extends VBox {
     private final EditorViewModel vm;
     private final VBox list=new VBox(8);
     final VBox whimkinsSection=new VBox(12);
+    /**
+     * Builds the creator controls and keeps the roster in sync with editor state.
+     *
+     * @param controller controller for the current editor
+     */
     CreatorPanel(EditorController controller) {
         super(12); this.controller=controller; vm=controller.vm; getStyleClass().add("rail-content");
         list.setAlignment(Pos.TOP_LEFT);
@@ -36,11 +44,28 @@ final class CreatorPanel extends VBox {
         }}); vm.matches.addListener((o,a,b)->renderList());
         vm.selection.addListener((o,a,b)->renderList()); renderList();
     }
+    /**
+     * Checks whether the current grove already contains a cottage with the proposed name.
+     *
+     * @param name name to display, validate, or save
+     * @return {@code true} if a cottage already has the name
+     */
     private boolean hasHouseName(String name){return vm.state().houses().stream().anyMatch(h->h.name().equals(name));}
+    /**
+     * Routes a new Whimkin or cottage token to the corresponding placement action.
+     *
+     * @param payload editor drag token
+     * @param position zero-based tile position
+     */
     void placeAt(String payload,Position position) {
         if(payload.equals("new-creature")) controller.placeCreature(form.name.getText(),form.type.getValue(),form.appearance(),position);
         else if(payload.equals("new-house")) { controller.placeHouse(houseName.getText(),position); }
     }
+    /**
+     * Prompts for tile coordinates to place a Whimkin or a cottage without dragging.
+     *
+     * @param house cottage record to use
+     */
     private void placeDialog(boolean house) {
         Dialog<ButtonType> dialog=new Dialog<>(); EditorDialogs.style(dialog,getScene().getWindow()); dialog.setTitle(house?"Place a house":"Place a Whimkin");
         // Include out-of-bounds values deliberately: the service remains the authority.
@@ -49,6 +74,9 @@ final class CreatorPanel extends VBox {
         ButtonType place=new ButtonType("Place",ButtonBar.ButtonData.OK_DONE); dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL,place);
         dialog.showAndWait().filter(place::equals).ifPresent(r->placeAt(house?"new-house":"new-creature",new Position(x.getValue(),y.getValue())));
     }
+    /**
+     * Rebuilds the roster from the active filters, selection, and home assignments.
+     */
     private void renderList() {
         list.getChildren().clear(); if(vm.state()==null)return;
         for(Creature c:vm.state().creatures()) {

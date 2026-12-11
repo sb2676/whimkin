@@ -20,6 +20,14 @@ public final class GridService {
     private final MongoCreatureRepository creatures;
     private final MongoHouseRepository houses;
 
+    /**
+     * Binds occupancy checks to the authoritative repositories and Redis store.
+     *
+     * @param access per-grove readiness and locking
+     * @param grid Redis occupancy store
+     * @param creatures repository for saved creatures
+     * @param houses repository for saved houses
+     */
     public GridService(GroveAccess access, GridStore grid,
                        MongoCreatureRepository creatures, MongoHouseRepository houses) {
         this.access = access;
@@ -29,6 +37,11 @@ public final class GridService {
     }
 
     // Call while holding the grove lock.
+    /**
+     * Compares Redis occupancy with MongoDB and blocks writes if they disagree.
+     *
+     * @param groveId grove's MongoDB identifier
+     */
     void verify(ObjectId groveId) {
         try {
             var expected = occupancy(creatures.findByGrove(groveId), houses.findByGrove(groveId));
@@ -41,6 +54,13 @@ public final class GridService {
         }
     }
 
+    /**
+     * Builds expected ownership from both creatures and cottages and rejects duplicate tiles.
+     *
+     * @param creatures creature records or repository
+     * @param houses cottage records or repository
+     * @return the expected tile-to-owner mapping
+     */
     static Map<Position, ObjectId> occupancy(List<Creature> creatures, List<House> houses) {
         Map<Position, ObjectId> result = new HashMap<>();
         for (Creature c : creatures) addTile(result, c.position(), c.id());
@@ -48,12 +68,26 @@ public final class GridService {
         return result;
     }
 
+    /**
+     * Adds a unique tile owner to the expected occupancy map.
+     *
+     * @param tiles tile positions already used in the grove
+     * @param position zero-based tile position
+     * @param id MongoDB identifier of the requested record
+     */
     private static void addTile(Map<Position, ObjectId> tiles, Position position, ObjectId id) {
         if (tiles.putIfAbsent(position, id) != null) {
             throw new ConsistencyException("MongoDB contains multiple objects on tile " + position + ".");
         }
     }
 
+    /**
+     * Verifies tile ownership before removing the reservation.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @param tile zero-based tile coordinates
+     * @param objectId MongoDB identifier of the tile owner
+     */
     void release(ObjectId groveId, Position tile, ObjectId objectId) {
         try {
             if (!grid.ownerAt(groveId, tile).filter(objectId::equals).isPresent()) {
@@ -66,6 +100,13 @@ public final class GridService {
         }
     }
 
+    /**
+     * Verifies the grove's current occupancy before reserving an empty destination.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @param tile zero-based tile coordinates
+     * @param objectId MongoDB identifier of the tile owner
+     */
     void reserve(ObjectId groveId, Position tile, ObjectId objectId) {
         boolean reserved;
         try {

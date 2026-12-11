@@ -8,13 +8,31 @@ import javafx.scene.layout.*;
 import javafx.stage.Window;
 import whimkin.model.Grove;
 
+/**
+ * Common JavaFX dialogs for editing, confirmation, and read-only reports.
+ */
 final class EditorDialogs {
+    /**
+     * Prevents instantiation of this utility class.
+     */
     private EditorDialogs() { }
+    /**
+     * Applies the Whimkin stylesheet and associates the dialog with its owner.
+     *
+     * @param dialog dialog to style
+     * @param owner window that owns the dialog
+     */
     static void style(Dialog<?> dialog, Window owner) {
         dialog.initOwner(owner); dialog.getDialogPane().getStylesheets().add(
                 Theme.class.getResource("/whimkin/ui/meadow.css").toExternalForm());
         dialog.getDialogPane().setMinWidth(420);
     }
+    /**
+     * Prompts for the name and dimensions of a new grove.
+     *
+     * @param owner window that owns the dialog
+     * @param controller controller for the current editor
+     */
     static void create(Window owner, EditorController controller) {
         Dialog<ButtonType> dialog = new Dialog<>(); dialog.setTitle("Plant a new grove"); style(dialog, owner);
         TextField name = new TextField(); name.setPromptText("A little place to call home"); name.setAccessibleText("Grove name");
@@ -40,10 +58,27 @@ final class EditorDialogs {
         submit.disableProperty().bind(name.textProperty().isEmpty().or(name.textProperty().length().greaterThan(40)));
         dialog.showAndWait().filter(create::equals).ifPresent(r -> controller.createGrove(name.getText(),width.getValue(),height.getValue()));
     }
+    /**
+     * Prompts for a replacement name and forwards a confirmed value.
+     *
+     * @param owner window that owns the dialog
+     * @param title title to show in the interface
+     * @param old previous position or grove snapshot
+     * @param result result of the completed operation
+     */
     static void rename(Window owner, String title, String old, Consumer<String> result) {
         TextInputDialog dialog = new TextInputDialog(old); dialog.setTitle(title); dialog.setHeaderText(title);
         dialog.setContentText("Name (1–40 characters)"); style(dialog, owner); dialog.showAndWait().ifPresent(result);
     }
+    /**
+     * Shows a confirmation prompt with a custom label for the confirming action.
+     *
+     * @param owner window that owns the dialog
+     * @param title title to show in the interface
+     * @param detail explanatory text
+     * @param action action to run or display
+     * @return {@code true} if the user confirms the action
+     */
     static boolean confirm(Window owner, String title, String detail, String action) {
         Alert dialog = new Alert(Alert.AlertType.CONFIRMATION); dialog.setTitle(title); dialog.setHeaderText(title);
         dialog.setContentText(detail); style(dialog,owner);
@@ -51,6 +86,13 @@ final class EditorDialogs {
         dialog.getButtonTypes().setAll(ButtonType.CANCEL,yes); dialog.getDialogPane().lookupButton(yes).getStyleClass().add("danger");
         return dialog.showAndWait().filter(yes::equals).isPresent();
     }
+    /**
+     * Displays selectable text in a read-only dialog.
+     *
+     * @param owner window that owns the dialog
+     * @param title title to show in the interface
+     * @param content content to display
+     */
     static void text(Window owner, String title, String content) {
         Dialog<ButtonType> dialog = new Dialog<>(); style(dialog,owner); dialog.setTitle(title);
         TextArea area = new TextArea(content); area.setEditable(false); area.setWrapText(false); area.getStyleClass().add("mono");

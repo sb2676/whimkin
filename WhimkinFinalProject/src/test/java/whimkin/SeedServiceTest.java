@@ -10,7 +10,13 @@ import whimkin.model.*;
 import whimkin.service.SeedService;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests seed validation, valid sample data, and interruptions during loading.
+ */
 class SeedServiceTest {
+    /**
+     * Checks that the three samples cover all spirit types and full, partial, and empty cottages.
+     */
     @Test
     void loadsThreeGrovesWithEveryTypeAndFullPartialEmptyHouses() {
         var f = new CrudIntegrationTest.Fixture();
@@ -29,6 +35,10 @@ class SeedServiceTest {
         assertEquals(SeedService.sampleData(), SeedService.sampleData());
     }
 
+    /**
+     * Checks that repeated seeding and existing child IDs reject the entire batch before
+     * overwriting records.
+     */
     @Test
     void rerunAndExistingChildIdRejectWholeBatchWithoutOverwriting() {
         var f = new CrudIntegrationTest.Fixture(); seed(f).seed();
@@ -43,6 +53,9 @@ class SeedServiceTest {
         assertTrue(other.gs.isEmpty()); assertEquals(1, other.cs.size()); assertTrue(other.hs.isEmpty());
     }
 
+    /**
+     * Checks that an invalid final grove causes the batch to fail before the first write.
+     */
     @Test
     void invalidLastGroveIsRejectedBeforeFirstWrite() {
         var f = new CrudIntegrationTest.Fixture();
@@ -55,6 +68,10 @@ class SeedServiceTest {
         assertTrue(f.gs.isEmpty()); assertTrue(f.cs.isEmpty()); assertTrue(f.hs.isEmpty());
     }
 
+    /**
+     * Checks rejection of out-of-bounds tiles, duplicate IDs, missing residents, and duplicate
+     * assignments.
+     */
     @Test
     void rejectsBoundsDuplicateIdsMissingResidentsAndDoubleAssignment() {
         var samples = SeedService.sampleData(); var state = samples.getFirst();
@@ -72,6 +89,10 @@ class SeedServiceTest {
         assertThrows(ValidationException.class, () -> SeedService.validate(null));
     }
 
+    /**
+     * Checks that an interrupted seed leaves valid parents and blocks editing of the incomplete
+     * grove.
+     */
     @Test
     void interruptedLoadLeavesValidParentsAndBlocksIncompleteGrove() {
         var f = new CrudIntegrationTest.Fixture(); f.failHouseInsert = true;
@@ -84,6 +105,9 @@ class SeedServiceTest {
         assertEquals(4, f.readGrid(grove.id()).size());
     }
 
+    /**
+     * Checks that seed loading does not affect an unrelated grove.
+     */
     @Test
     void leavesUnrelatedExistingGroveUntouched() {
         var f = new CrudIntegrationTest.Fixture(); var existing = f.grove(); var c = f.creature(existing.id());
@@ -93,10 +117,21 @@ class SeedServiceTest {
         assertEquals(4, f.gs.size());
     }
 
+    /**
+     * Creates a seed loader using the in-memory test repositories.
+     *
+     * @param f in-memory service fixture
+     * @return the seed loader
+     */
     private SeedService seed(CrudIntegrationTest.Fixture f) {
         return new SeedService(f.access, f.gr, f.cr, f.hr, f.recovery);
     }
 
+    /**
+     * Checks that invalid seed input is rejected before the fixture is modified.
+     *
+     * @param first first candidate value
+     */
     private void assertInvalid(GroveState first) {
         var data = new ArrayList<>(SeedService.sampleData()); data.set(0, first);
         assertThrows(ValidationException.class, () -> SeedService.validate(data));

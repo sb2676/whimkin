@@ -37,6 +37,13 @@ public final class WhimkinApplication implements AutoCloseable {
     private final QueryService queries;
     private final InspectionService inspection;
 
+    /**
+     * Wires the services and repositories to the open database clients.
+     *
+     * @param mongo MongoDB client
+     * @param redis Redis client or inspection data
+     * @param database MongoDB database
+     */
     private WhimkinApplication(MongoClient mongo, RedisClient redis, MongoDatabase database) {
         this.mongo = mongo;
         this.redis = redis;
@@ -67,6 +74,11 @@ public final class WhimkinApplication implements AutoCloseable {
         }
     }
 
+    /**
+     * Opens the databases, initializes services, and recovers saved groves.
+     *
+     * @return the initialized application and its live database clients
+     */
     public static WhimkinApplication open() {
         MongoClient mongo = openMongo();
         try {
@@ -91,6 +103,11 @@ public final class WhimkinApplication implements AutoCloseable {
         }
     }
 
+    /**
+     * Creates a MongoDB client configured for the application's connection and write policy.
+     *
+     * @return the configured MongoDB client
+     */
     private static MongoClient openMongo() {
         try {
             var settings = MongoClientSettings.builder()
@@ -106,6 +123,11 @@ public final class WhimkinApplication implements AutoCloseable {
         }
     }
 
+    /**
+     * Connects to Redis and verifies that the server responds.
+     *
+     * @return the connected Redis client
+     */
     private static RedisClient openRedis() {
         try {
             RedisClient redis = RedisClient.create(URI.create(environment(
@@ -122,39 +144,86 @@ public final class WhimkinApplication implements AutoCloseable {
         }
     }
 
+    /**
+     * Reads an environment setting, using its fallback when the setting is absent or blank.
+     *
+     * @param name name to display, validate, or save
+     * @param fallback value to use when the setting is unavailable
+     * @return the formatted text
+     */
     private static String environment(String name, String fallback) {
         String value = System.getenv(name);
         return value == null || value.isBlank() ? fallback : value;
     }
 
+    /**
+     * Exposes grove management and cached state operations.
+     *
+     * @return grove management and cached state operations
+     */
     public GroveService groves() {
         return groves;
     }
 
+    /**
+     * Exposes Whimkin management operations.
+     *
+     * @return Whimkin management operations
+     */
     public CreatureService creatures() {
         return creatures;
     }
 
+    /**
+     * Exposes cottage and residency operations.
+     *
+     * @return cottage and residency operations
+     */
     public HouseService houses() {
         return houses;
     }
 
+    /**
+     * Exposes Redis reconstruction operations.
+     *
+     * @return Redis reconstruction operations
+     */
     public RecoveryService recovery() {
         return recovery;
     }
 
+    /**
+     * Exposes the sample grove loader.
+     *
+     * @return the sample grove loader
+     */
     public SeedService seed() {
         return seed;
     }
 
+    /**
+     * Exposes MongoDB search and aggregation operations.
+     *
+     * @return MongoDB search and aggregation operations
+     */
     public QueryService queries() {
         return queries;
     }
 
+    /**
+     * Exposes Redis inspection and the scoped grid-loss demonstration.
+     *
+     * @return Redis inspection and the scoped grid-loss demonstration
+     */
     public InspectionService inspection() {
         return inspection;
     }
 
+    /**
+     * Returns the configured lifetime of cached grove snapshots.
+     *
+     * @return the cache lifetime in seconds
+     */
     private static int cacheTtlSeconds() {
         try {
             int ttl = Integer.parseInt(environment("CACHE_TTL_SECONDS", "30"));
@@ -165,6 +234,9 @@ public final class WhimkinApplication implements AutoCloseable {
         throw new WhimkinException("CACHE_TTL_SECONDS must be a positive integer.");
     }
 
+    /**
+     * Closes both database clients owned by the application.
+     */
     @Override
     public void close() {
         try {

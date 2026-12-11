@@ -13,12 +13,27 @@ final class CreatureForm extends VBox {
     final ComboBox<ShapeKind> shape = new ComboBox<>();
     final ColorPicker color = new ColorPicker(Color.web("#A5D8F6"));
     final StackPane preview = new StackPane();
+    /**
+     * Builds the editable name, spirit, shape, color, and preview controls.
+     */
     CreatureForm() {
         super(8); name.setPromptText("Name your Whimkin"); name.setAccessibleText("Whimkin name");
         Label count=Theme.label("6 / 40","muted"); name.textProperty().addListener((o,a,b)->count.setText(b.length()+" / 40"));
         type.getItems().setAll(SpiritType.values()); type.setValue(SpiritType.FIRE); type.setMaxWidth(Double.MAX_VALUE); type.setAccessibleText("Spirit type");
         type.setConverter(new javafx.util.StringConverter<>() {
+            /**
+             * Formats a spirit type for the creator's selector.
+             *
+             * @param t spirit type to display
+             * @return the formatted text
+             */
             public String toString(SpiritType t) { return t==null?"":Theme.emblem(t)+" "+Theme.typeName(t); }
+            /**
+             * Looks up the enum value for a spirit type name.
+             *
+             * @param s text from the selector
+             * @return the selected spirit type
+             */
             public SpiritType fromString(String s) { return SpiritType.valueOf(s); }
         });
         shape.getItems().setAll(ShapeKind.values()); shape.setValue(ShapeKind.CIRCLE); shape.setAccessibleText("Body shape"); shape.setMaxWidth(Double.MAX_VALUE);
@@ -47,10 +62,23 @@ final class CreatureForm extends VBox {
         name.textProperty().addListener((o,a,b)->draw()); type.valueProperty().addListener((o,a,b)->draw());
         shape.valueProperty().addListener((o,a,b)->draw()); color.valueProperty().addListener((o,a,b)->draw()); draw();
     }
+    /**
+     * Reads the selected color and shape as a validated appearance.
+     *
+     * @return the selected color and shape
+     */
     Appearance appearance() {
         Color c=color.getValue(); return new Appearance(String.format("#%02X%02X%02X",Math.round(c.getRed()*255),Math.round(c.getGreen()*255),Math.round(c.getBlue()*255)),shape.getValue());
     }
+    /**
+     * Loads an existing Whimkin into the form.
+     *
+     * @param c creature record to use
+     */
     void set(Creature c) { name.setText(c.name()); type.setValue(c.spiritType()); shape.setValue(c.appearance().shape()); color.setValue(Color.web(c.appearance().color())); }
+    /**
+     * Redraws the preview and updates its accessible description.
+     */
     private void draw() {
         preview.getChildren().setAll(new CreatureNode(appearance(),type.getValue(),64));
         preview.setAccessibleText(name.getText()+", "+Theme.typeName(type.getValue())+", "+shape.getValue()+". Drag onto a tile or use Place on tile.");

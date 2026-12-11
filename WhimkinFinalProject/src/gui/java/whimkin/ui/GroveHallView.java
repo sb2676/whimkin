@@ -8,10 +8,18 @@ import javafx.scene.shape.Circle;
 import javafx.scene.paint.Color;
 import whimkin.model.*;
 
+/**
+ * Grove selection screen with minimaps and grove management actions.
+ */
 final class GroveHallView extends BorderPane {
     private final EditorController controller;
     private final EditorViewModel vm;
     private final TilePane cards = new TilePane(24,24);
+    /**
+     * Builds the Grove Hall and refreshes its cards when the view model changes.
+     *
+     * @param controller controller for the current editor
+     */
     GroveHallView(EditorController controller) {
         this.controller=controller; vm=controller.vm; getStyleClass().add("hall");
         Label brand = Theme.label("whimkin", "wordmark");
@@ -27,6 +35,9 @@ final class GroveHallView extends BorderPane {
         BorderPane.setMargin(status,new Insets(12,32,16,32)); setBottom(status);
         vm.cards.addListener((ListChangeListener<EditorViewModel.Card>)c -> render()); render();
     }
+    /**
+     * Rebuilds the grove cards and the card for creating a new grove.
+     */
     private void render() {
         cards.getChildren().clear();
         for (var card:vm.cards) cards.getChildren().add(card(card));
@@ -35,6 +46,12 @@ final class GroveHallView extends BorderPane {
                 Theme.button("New grove",()->EditorDialogs.create(getScene().getWindow(),controller),"primary"));
         add.getStyleClass().add("new-grove"); add.setAlignment(Pos.CENTER); add.setPrefSize(272,290); cards.getChildren().add(add);
     }
+    /**
+     * Builds a grove card with a preview, readiness, and editing actions.
+     *
+     * @param data input data to validate or render
+     * @return the configured display card
+     */
     private VBox card(EditorViewModel.Card data) {
         Grove g=data.state().grove();
         Label status = Theme.label(data.recovering()?"! Needs recovery":"✓ Ready",data.recovering()?"chip-warn":"chip-ok");
@@ -52,6 +69,12 @@ final class GroveHallView extends BorderPane {
                 Theme.label(data.stats().creatureTotal()+" Whimkins · "+data.stats().houseCount()+" houses · "+data.stats().vacantCapacity()+" free spots","muted"),actions);
         box.setPrefWidth(272); box.setMinWidth(272); return box;
     }
+    /**
+     * Draws a preview of the saved grove's tile layout and occupants.
+     *
+     * @param data input data to validate or render
+     * @return the rendered grove preview
+     */
     private Pane minimap(EditorViewModel.Card data) {
         var state=data.state(); double size=Math.min(19,100.0/Math.max(state.grove().width(),state.grove().height()));
         Pane map=new Pane(); map.setPrefSize(236,112); map.setMinHeight(112); map.getStyleClass().add("map-preview");

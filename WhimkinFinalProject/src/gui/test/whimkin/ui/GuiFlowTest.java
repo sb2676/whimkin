@@ -27,24 +27,60 @@ class GuiFlowTest {
     private Stage stage;
     private final List<String> messages=new ArrayList<>();
     private final List<String> evidence=new ArrayList<>();
+    /**
+     * Executes a test action on the JavaFX thread and waits for its result.
+     *
+     * @param <T> type of the result returned by the operation
+     * @param action action to run or display
+     * @throws Exception if the test operation cannot complete
+     * @return the result returned by the action
+     */
     private static <T>T fx(Callable<T> action) throws Exception {
         FutureTask<T> task=new FutureTask<>(action);Platform.runLater(task);return task.get(15,TimeUnit.SECONDS);
     }
+    /**
+     * Polls a JavaFX condition until it succeeds or the workflow times out.
+     *
+     * @param condition condition to wait for
+     * @throws Exception if the test operation cannot complete
+     */
     private void waitFor(Callable<Boolean> condition) throws Exception {
         long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(15);
         while(System.nanoTime()<end){if(fx(condition))return;Thread.sleep(40);}
         fail("GUI operation timed out; messages="+fx(()->List.copyOf(messages)));
     }
+    /**
+     * Runs an editor action on the JavaFX thread and waits for the editor to become idle.
+     *
+     * @param operation backend work to perform
+     * @throws Exception if the test operation cannot complete
+     */
     private void action(Runnable operation) throws Exception {
         fx(()->{operation.run();return null;});waitFor(()->!controller.vm.busy.get());
     }
+    /**
+     * Records a completed check in the GUI evidence log.
+     *
+     * @param text display text
+     */
     private void pass(String text){evidence.add("[PASS] "+text);}
+    /**
+     * Captures the editor scene and saves it to the GUI evidence directory.
+     *
+     * @param name name to display, validate, or save
+     * @throws Exception if the test operation cannot complete
+     */
     private void screenshot(String name) throws Exception {
         WritableImage image=fx(()->{view.applyCss();view.layout();return view.snapshot(null,null);});
         BufferedImage out=new BufferedImage((int)image.getWidth(),(int)image.getHeight(),BufferedImage.TYPE_INT_ARGB);
         for(int y=0;y<out.getHeight();y++)for(int x=0;x<out.getWidth();x++)out.setRGB(x,y,image.getPixelReader().getArgb(x,y));
         Path dir=Path.of("target/gui-evidence");Files.createDirectories(dir);ImageIO.write(out,"png",dir.resolve(name+".png").toFile());
     }
+    /**
+     * Exercises the JavaFX editor with live databases and verifies recovery after simulated grid loss.
+     *
+     * @throws Exception if the test operation cannot complete
+     */
     @Test void editorUsesLiveServicesAndRecoversWithoutLosingMongoData() throws Exception {
         String database=System.getenv("MONGODB_DATABASE");
         assertTrue(database!=null&&database.endsWith("_test"),"Use a dedicated database ending in _test");

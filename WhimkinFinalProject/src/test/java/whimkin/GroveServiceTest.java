@@ -7,7 +7,13 @@ import whimkin.persistence.redis.GroveStateJson;
 import whimkin.service.GroveService;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests cached snapshots, invalidation, and MongoDB fallback during Redis failures.
+ */
 class GroveServiceTest {
+    /**
+     * Checks that cached JSON expires after thirty seconds and is refreshed from MongoDB.
+     */
     @Test
     void cachesJsonForThirtySecondsAndRefreshesAfterExpiry() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); f.creature(g.id());
@@ -23,6 +29,9 @@ class GroveServiceTest {
         assertTrue(f.mongoReads > reads); assertEquals(2, f.cacheWrites);
     }
 
+    /**
+     * Checks that a configured cache lifetime must be positive.
+     */
     @Test
     void configurableTtlMustBePositive() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove();
@@ -31,6 +40,9 @@ class GroveServiceTest {
         assertThrows(IllegalArgumentException.class, () -> new GroveService(f.access, f.gr, f.cr, f.hr, f, f, f, 0));
     }
 
+    /**
+     * Checks that each management write invalidates the affected grove snapshot.
+     */
     @Test
     void everyManagementWriteInvalidatesCachedState() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove();
@@ -53,6 +65,9 @@ class GroveServiceTest {
         assertThrows(NotFoundException.class, () -> f.groves.getState(g.id()));
     }
 
+    /**
+     * Checks that a malformed or wrong-grove cache entry is replaced from MongoDB.
+     */
     @Test
     void malformedOrForeignCacheIsReplacedFromMongo() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var other = f.grove();
@@ -65,6 +80,9 @@ class GroveServiceTest {
         assertEquals(expected, GroveStateJson.decode(f.cached.get(g.id())));
     }
 
+    /**
+     * Checks that a Redis cache outage falls back to fresh MongoDB reads.
+     */
     @Test
     void cacheOutageFallsBackToMongoAndDoesNotReuseStaleData() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());
@@ -81,6 +99,9 @@ class GroveServiceTest {
         assertEquals("Authoritative", GroveStateJson.decode(f.cached.get(g.id())).creatures().getFirst().name());
     }
 
+    /**
+     * Checks that failed invalidation bypasses stale cache data until recovery.
+     */
     @Test
     void failedInvalidationBypassesOldCacheUntilRecovery() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());
@@ -98,6 +119,10 @@ class GroveServiceTest {
         assertEquals("New name", f.groves.getState(g.id()).creatures().getFirst().name());
     }
 
+    /**
+     * Checks that a populated grove round-trips through JSON and that its lists are defensively
+     * copied.
+     */
     @Test
     void richStateRoundTripsJsonWithDefensiveLists() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());
@@ -109,6 +134,12 @@ class GroveServiceTest {
         assertThrows(UnsupportedOperationException.class, () -> state.creatures().clear());
     }
 
+    /**
+     * Reads and decodes the refreshed cached snapshot from the fixture.
+     *
+     * @param f in-memory service fixture
+     * @param id MongoDB identifier of the requested record
+     */
     private void refreshed(CrudIntegrationTest.Fixture f, org.bson.types.ObjectId id) {
         assertFalse(f.cached.containsKey(id));
         f.groves.getState(id);

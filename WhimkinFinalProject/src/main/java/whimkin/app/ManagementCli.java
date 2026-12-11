@@ -8,8 +8,16 @@ import whimkin.model.*;
 
 /** Small interactive editor. Selection belongs to this CLI session. */
 public final class ManagementCli {
+    /**
+     * Prevents instantiation of this utility class.
+     */
     private ManagementCli() { }
 
+    /**
+     * Starts the terminal editor and propagates its exit status.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         if (args.length == 1 && args[0].equals("--help")) {
             printHelp();
@@ -23,6 +31,11 @@ public final class ManagementCli {
         if (status != 0) System.exit(status);
     }
 
+    /**
+     * Parses launch arguments and processes editor commands against the configured databases.
+     *
+     * @return the process exit status
+     */
     private static int run() {
         try (var app = WhimkinApplication.open(); var input = new Scanner(System.in)) {
             ObjectId selected = null;
@@ -122,6 +135,9 @@ public final class ManagementCli {
         }
     }
 
+    /**
+     * Prints the commands supported by the interactive editor.
+     */
     private static void printHelp() {
         System.out.println("Commands: help, groves, create, select, rename, delete, show,");
         System.out.println("creature-add, creature-edit, creature-move, creature-remove,");
@@ -131,11 +147,24 @@ public final class ManagementCli {
         System.out.println("inspect (read actual Redis keys and local recovery/cache flags)");
     }
 
+    /**
+     * Prompts for a value and reads one line from the command input.
+     *
+     * @param input reader supplying command input
+     * @param label text to display on the control
+     * @return the next input line
+     */
     private static String read(Scanner input, String label) {
         System.out.print(label + ": ");
         return input.nextLine().strip();
     }
 
+    /**
+     * Saves MongoDB execution statistics for the selected grove's indexed queries.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @param evidence execution or test evidence to record
+     */
     private static void saveExplain(ObjectId groveId, org.bson.Document evidence) {
         var path = java.nio.file.Path.of("target", "query-evidence", groveId.toHexString() + ".json");
         try {
@@ -147,22 +176,54 @@ public final class ManagementCli {
         }
     }
 
+    /**
+     * Reads a prompted integer value from the command input.
+     *
+     * @param input reader supplying command input
+     * @param label text to display on the control
+     * @return the parsed integer
+     */
     private static int number(Scanner input, String label) {
         return Integer.parseInt(read(input, label));
     }
 
+    /**
+     * Reads a prompted MongoDB object ID.
+     *
+     * @param input reader supplying command input
+     * @param label text to display on the control
+     * @return the parsed MongoDB identifier
+     */
     private static ObjectId id(Scanner input, String label) {
         return new ObjectId(read(input, label));
     }
 
+    /**
+     * Reads both coordinates of a tile.
+     *
+     * @param input reader supplying command input
+     * @return the parsed position
+     */
     private static Position position(Scanner input) {
         return new Position(number(input, "X"), number(input, "Y"));
     }
 
+    /**
+     * Reads a spirit type from the command input.
+     *
+     * @param input reader supplying command input
+     * @return the selected spirit type
+     */
     private static SpiritType type(Scanner input) {
         return SpiritType.valueOf(read(input, "Spirit type (FIRE/WATER/EARTH/AIR)").toUpperCase(Locale.ROOT));
     }
 
+    /**
+     * Reads a body color and shape from the command input.
+     *
+     * @param input reader supplying command input
+     * @return the selected color and shape
+     */
     private static Appearance appearance(Scanner input) {
         return new Appearance(read(input, "Color (#RRGGBB)"), ShapeKind.valueOf(
                 read(input, "Shape (CIRCLE/ELLIPSE/RECTANGLE/POLYGON)").toUpperCase(Locale.ROOT)));

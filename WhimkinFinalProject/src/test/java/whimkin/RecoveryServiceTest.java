@@ -11,7 +11,13 @@ import whimkin.model.*;
 import whimkin.service.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests reconstruction of Redis data from MongoDB and isolation of a blocked grove.
+ */
 class RecoveryServiceTest {
+    /**
+     * Checks that startup rebuilds missing occupancy and re-enables editing.
+     */
     @Test
     void restartRebuildsMissingGridAndEnablesWrites() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());
@@ -28,6 +34,9 @@ class RecoveryServiceTest {
         assertEquals(c.id(), f.readGrid(g.id()).get(new Position(2, 0)));
     }
 
+    /**
+     * Checks that repeatable recovery replaces extra fields and incorrect tile owners.
+     */
     @Test
     void replacesExtraTilesAndWrongOwnersExactlyAndCanRepeat() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());
@@ -40,6 +49,9 @@ class RecoveryServiceTest {
         assertFalse(f.groves.isRecovering(g.id()));
     }
 
+    /**
+     * Checks that a failed or incomplete rebuild leaves writes blocked until a successful retry.
+     */
     @Test
     void failedOrIncorrectRebuildKeepsWritesBlockedUntilRetry() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());
@@ -56,6 +68,9 @@ class RecoveryServiceTest {
         assertFalse(f.groves.isRecovering(g.id()));
     }
 
+    /**
+     * Checks that a recovering grove allows MongoDB reads and rejects edits.
+     */
     @Test
     void readsMongoAndRejectsWritesDuringRecovery() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());
@@ -71,6 +86,10 @@ class RecoveryServiceTest {
         assertFalse(f.cached.containsKey(g.id()));
     }
 
+    /**
+     * Checks that recovery clears stale undo and cache entries and retains a valid undo entry for
+     * an occupied cottage.
+     */
     @Test
     void clearsStaleUndoAndCacheButRetainsValidOccupiedHouseEntry() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());
@@ -91,6 +110,9 @@ class RecoveryServiceTest {
         assertFalse(f.groves.isRecovering(g.id()));
     }
 
+    /**
+     * Checks that failed undo or cache cleanup prevents the grove from becoming writable.
+     */
     @Test
     void undoAndCacheCleanupFailuresPreventReadyStatus() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove();
@@ -106,6 +128,9 @@ class RecoveryServiceTest {
         assertFalse(f.groves.isRecovering(g.id()));
     }
 
+    /**
+     * Checks that one inconsistent grove does not prevent other groves from recovering.
+     */
     @Test
     void badGroveDoesNotPreventOtherGrovesFromRecovering() {
         var f = new CrudIntegrationTest.Fixture(); var bad = f.grove(); var good = f.grove();
@@ -119,6 +144,10 @@ class RecoveryServiceTest {
         assertEquals(1, f.readGrid(good.id()).size());
     }
 
+    /**
+     * Checks that invalid saved tiles and resident references block recovery without changes to
+     * MongoDB.
+     */
     @Test
     void rejectsOutOfBoundsAndInvalidResidentReferencesWithoutChangingMongo() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());

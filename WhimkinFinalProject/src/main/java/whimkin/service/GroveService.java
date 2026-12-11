@@ -27,12 +27,35 @@ public final class GroveService {
     private final MongoHouseRepository houses;
     private final int cacheTtlSeconds;
 
+    /**
+     * Connects grove management to its repositories, Redis stores, and cache policy.
+     *
+     * @param access per-grove readiness and locking
+     * @param groves repository for saved groves
+     * @param creatures repository for saved creatures
+     * @param houses repository for saved houses
+     * @param grid Redis occupancy store
+     * @param undo Redis placement undo store
+     * @param cache Redis cache store
+     */
     public GroveService(GroveAccess access, MongoGroveRepository groves,
                         MongoCreatureRepository creatures, MongoHouseRepository houses,
                         GridStore grid, UndoStore undo, CacheStore cache) {
         this(access, groves, creatures, houses, grid, undo, cache, 30);
     }
 
+    /**
+     * Connects grove management to its repositories, Redis stores, and cache policy.
+     *
+     * @param access per-grove readiness and locking
+     * @param groves repository for saved groves
+     * @param creatures repository for saved creatures
+     * @param houses repository for saved houses
+     * @param grid Redis occupancy store
+     * @param undo Redis placement undo store
+     * @param cache Redis cache store
+     * @param cacheTtlSeconds cache lifetime in seconds
+     */
     public GroveService(GroveAccess access, MongoGroveRepository groves,
                         MongoCreatureRepository creatures, MongoHouseRepository houses,
                         GridStore grid, UndoStore undo, CacheStore cache, int cacheTtlSeconds) {
@@ -47,6 +70,14 @@ public final class GroveService {
         this.cacheTtlSeconds = cacheTtlSeconds;
     }
 
+    /**
+     * Saves a new empty grove with the requested dimensions.
+     *
+     * @param name name to display, validate, or save
+     * @param width grove width in tiles
+     * @param height grove height in tiles
+     * @return the newly saved grove
+     */
     public Grove createGrove(String name, int width, int height) {
         ObjectId id = new ObjectId();
         Grove grove = new Grove(id, name, width, height, Instant.now().truncatedTo(ChronoUnit.MILLIS));
@@ -74,18 +105,41 @@ public final class GroveService {
         }
     }
 
+    /**
+     * Checks whether edits are blocked while a grove awaits recovery.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @return {@code true} if grove edits are blocked
+     */
     public boolean isRecovering(ObjectId groveId) {
         return access.isRecovering(groveId);
     }
 
+    /**
+     * Returns the saved groves from MongoDB.
+     *
+     * @return the saved groves from MongoDB
+     */
     public List<Grove> listGroves() {
         return groves.findAll();
     }
 
+    /**
+     * Looks up a saved grove for browsing or editing.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @return the saved grove
+     */
     public Grove selectGrove(ObjectId groveId) {
         return requireGrove(groves, groveId);
     }
 
+    /**
+     * Reads a valid cached snapshot or assembles one from MongoDB.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @return the loaded grove and its saved occupants
+     */
     public GroveState getState(ObjectId groveId) {
         // Recovery changes only Redis; MongoDB reads remain available while it runs.
         if (access.isRecovering(groveId)) return readMongoState(groveId);
@@ -122,10 +176,23 @@ public final class GroveService {
         }
     }
 
+    /**
+     * Assembles a grove snapshot from its authoritative records.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @return the assembled grove snapshot
+     */
     private GroveState readMongoState(ObjectId groveId) {
         return new GroveState(requireGrove(groves, groveId), creatures.findByGrove(groveId), houses.findByGrove(groveId));
     }
 
+    /**
+     * Validates and saves the grove name, then invalidates its cached snapshot.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @param name name to display, validate, or save
+     * @return the saved grove
+     */
     public Grove renameGrove(ObjectId groveId, String name) {
         var lock = access.lock(groveId);
         lock.lock();
@@ -141,6 +208,11 @@ public final class GroveService {
         }
     }
 
+    /**
+     * Deletes the grove's houses and creatures before removing the grove and Redis state.
+     *
+     * @param groveId grove's MongoDB identifier
+     */
     public void deleteGrove(ObjectId groveId) {
         var lock = access.lock(groveId);
         lock.lock();

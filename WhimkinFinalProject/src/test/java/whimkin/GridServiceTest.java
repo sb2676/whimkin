@@ -6,7 +6,13 @@ import whimkin.exception.ConsistencyException;
 import whimkin.model.Position;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests detection of missing, incorrect, and unexpected Redis occupancy entries.
+ */
 class GridServiceTest {
+    /**
+     * Checks that partial Redis key loss cannot permit placement on a tile occupied in MongoDB.
+     */
     @Test
     void partialKeyLossCannotAllowAPlacementOnMongoOccupiedTile() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());
@@ -18,6 +24,10 @@ class GridServiceTest {
         assertEquals(c.id(), f.tiles.get(c.position()));
     }
 
+    /**
+     * Checks that validation detects swapped owners and extra fields even when the Redis grid
+     * exists.
+     */
     @Test
     void swappedOwnersAndExtraTilesAreDetectedEvenWithExistingGrid() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());
@@ -30,6 +40,9 @@ class GridServiceTest {
         assertThrows(ConsistencyException.class, () -> f.houses.placeHouse(g.id(), "Other", new Position(2, 0)));
     }
 
+    /**
+     * Checks that missing ownership blocks removal before the MongoDB document is deleted.
+     */
     @Test
     void missingSourceOwnershipRejectsRemovalBeforeMongoDeletion() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());

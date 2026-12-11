@@ -12,12 +12,25 @@ public final class InspectionService {
     private final MongoGroveRepository groves;
     private final InspectionStore redis;
 
+    /**
+     * Connects read-only Redis inspection and simulated loss to grove state.
+     *
+     * @param access per-grove readiness and locking
+     * @param groves repository for saved groves
+     * @param redis Redis client or inspection data
+     */
     public InspectionService(GroveAccess access, MongoGroveRepository groves, InspectionStore redis) {
         this.access = access;
         this.groves = groves;
         this.redis = redis;
     }
 
+    /**
+     * Returns raw Redis values and local readiness flags for a saved grove.
+     *
+     * @param groveId grove's MongoDB identifier
+     * @return the raw Redis data and associated inspection metadata
+     */
     public GroveInspection inspect(ObjectId groveId) {
         requireGrove(groves, groveId);
         var snapshot = redis.inspect(groveId);

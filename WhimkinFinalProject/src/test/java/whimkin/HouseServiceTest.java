@@ -8,7 +8,13 @@ import whimkin.exception.*;
 import whimkin.model.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests cottage residency rules and guarded last-placement undo.
+ */
 class HouseServiceTest {
+    /**
+     * Checks that reading the undo slot leaves stale, occupied, and recovering groves untouched.
+     */
     @Test
     void peekingUndoIsReadOnlyEvenForStaleOccupiedAndRecoveringGroves() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());
@@ -26,6 +32,9 @@ class HouseServiceTest {
         assertThrows(NotFoundException.class, () -> f.houses.peekUndo(new ObjectId()));
     }
 
+    /**
+     * Checks that a failed undo read does not consume the slot or block edits.
+     */
     @Test
     void failedUndoPeekDoesNotBlockWritesOrConsumeTheSlot() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove();
@@ -35,6 +44,10 @@ class HouseServiceTest {
         assertFalse(f.groves.isRecovering(g.id())); assertEquals(h.id(), f.undos.get(g.id()).houseId());
     }
 
+    /**
+     * Checks that conditional deletion matches the recorded tile and requires an empty resident
+     * array.
+     */
     @Test
     void mongoUndoDeletionRequiresEmptyResidentsAndRecordedPosition() {
         var captured = new java.util.ArrayList<org.bson.BsonDocument>();
@@ -57,6 +70,10 @@ class HouseServiceTest {
         assertTrue(conditions.get(3).asDocument().getArray("residentIds").isEmpty());
     }
 
+    /**
+     * Checks the two-resident limit and the one-cottage-per-creature rule without changing creature
+     * positions.
+     */
     @Test
     void enforcesCapacityAndOneHouseWithoutMovingCreatures() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove();
@@ -79,6 +96,9 @@ class HouseServiceTest {
         assertFalse(f.groves.isRecovering(g.id()));
     }
 
+    /**
+     * Checks rejection of missing or cross-grove residents and invalid unassignment requests.
+     */
     @Test
     void rejectsMissingAndCrossGroveAssignmentsAndInvalidUnassignment() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var other = f.grove();
@@ -93,6 +113,9 @@ class HouseServiceTest {
         assertFalse(f.groves.isRecovering(g.id()));
     }
 
+    /**
+     * Checks that moving or deleting an occupied cottage preserves the creatures and their tiles.
+     */
     @Test
     void movingAndDeletingOccupiedHousePreservesCreaturesAndTheirTiles() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());
@@ -107,6 +130,9 @@ class HouseServiceTest {
         assertTrue(f.hs.get(replacement.id()).residentIds().isEmpty());
     }
 
+    /**
+     * Checks that undo removes only the newest cottage and consumes its slot.
+     */
     @Test
     void undoRemovesOnlyLatestHouseAndDoesNotRestoreOlderHistory() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove();
@@ -122,6 +148,9 @@ class HouseServiceTest {
         assertThrows(NotFoundException.class, () -> f.houses.undoLastPlacement(g.id()));
     }
 
+    /**
+     * Checks that an occupied cottage can be undone after its residents are unassigned.
+     */
     @Test
     void undoRequiresEmptyHouseAndCanBeRetriedAfterUnassignment() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());
@@ -134,6 +163,10 @@ class HouseServiceTest {
         assertEquals(c, f.cs.get(c.id())); assertEquals(c.id(), f.tiles.get(c.position()));
     }
 
+    /**
+     * Checks rejection of undo for moved, removed, or foreign cottages and preserves a replacement
+     * cottage.
+     */
     @Test
     void rejectsMovedDeletedOrForeignHouseUndoWithoutDeletingReplacement() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var other = f.grove();
@@ -151,6 +184,10 @@ class HouseServiceTest {
         assertTrue(f.hs.containsKey(replacement.id()));
     }
 
+    /**
+     * Checks that undo slots are scoped by grove and that a failed placement preserves the previous
+     * slot.
+     */
     @Test
     void undoIsPerGroveAndFailedPlacementKeepsPreviousEntry() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var other = f.grove();
@@ -164,6 +201,9 @@ class HouseServiceTest {
         assertTrue(f.hs.isEmpty());
     }
 
+    /**
+     * Checks that an unconfirmed residency write blocks further edits to the grove.
+     */
     @Test
     void uncertainResidencyWriteBlocksTheGrove() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());
@@ -175,6 +215,9 @@ class HouseServiceTest {
         assertEquals(c, f.cs.get(c.id()));
     }
 
+    /**
+     * Checks that a failed undo write preserves the saved cottage and blocks further edits.
+     */
     @Test
     void undoStoreFailureAfterPlacementLeavesSavedHouseAndBlocksWrites() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); f.failUndoWrite = true;
@@ -183,6 +226,10 @@ class HouseServiceTest {
         assertTrue(f.groves.isRecovering(g.id()));
     }
 
+    /**
+     * Checks that a failed deletion preserves occupancy and that a failed slot cleanup blocks
+     * further edits.
+     */
     @Test
     void failedUndoDeletePreservesReservationAndFailedClearBlocksAfterDeletion() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove();
@@ -200,6 +247,9 @@ class HouseServiceTest {
         assertTrue(second.groves.isRecovering(grove.id()));
     }
 
+    /**
+     * Checks that an undo read failure blocks further edits and preserves the cottage.
+     */
     @Test
     void failedUndoReadBlocksWritesWithoutRemovingAnything() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove();
@@ -209,6 +259,14 @@ class HouseServiceTest {
         assertTrue(f.hs.containsKey(h.id())); assertTrue(f.groves.isRecovering(g.id()));
     }
 
+    /**
+     * Creates a creature in the given grove for a residency test.
+     *
+     * @param f in-memory service fixture
+     * @param groveId grove's MongoDB identifier
+     * @param x zero-based column
+     * @return the saved creature
+     */
     private Creature creature(CrudIntegrationTest.Fixture f, ObjectId groveId, int x) {
         return f.creatures.placeCreature(groveId, "Spirit", SpiritType.WATER,
                 new Appearance("#112233", ShapeKind.CIRCLE), new Position(x, 0));

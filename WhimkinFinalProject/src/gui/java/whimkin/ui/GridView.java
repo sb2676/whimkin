@@ -9,6 +9,9 @@ import javafx.scene.layout.*;
 import org.bson.types.ObjectId;
 import whimkin.model.*;
 
+/**
+ * Interactive meadow grid with object selection, native drag and drop, keyboard movement, and zoom.
+ */
 final class GridView extends BorderPane {
     private final EditorController controller;
     private final EditorViewModel vm;
@@ -20,6 +23,12 @@ final class GridView extends BorderPane {
     private final Slider zoom=new Slider(24,96,64);
     private Position cursor=new Position(0,0);
     private boolean manualZoom;
+    /**
+     * Builds the scrollable meadow and subscribes to editor changes.
+     *
+     * @param controller controller for the current editor
+     * @param creator panel that handles creation requests
+     */
     GridView(EditorController controller,CreatorPanel creator) {
         this.controller=controller; this.vm=controller.vm; this.creator=creator;
         getStyleClass().add("meadow"); setPadding(new Insets(16));
@@ -42,12 +51,18 @@ final class GridView extends BorderPane {
         vm.selection.addListener((o,a,b)->{if(b!=null){Position p=vm.position(b);if(p!=null){cursor=p;Theme.pulse(tiles.get(p));reveal(p);}}updateHighlights();});
         grid.setOnKeyPressed(this::key);render();
     }
+    /**
+     * Fits the tiles to the viewport within the permitted zoom range.
+     */
     private void fit() {
         if(vm.state()==null)return;var g=vm.state().grove();
         double width=scroll.getViewportBounds().getWidth()-40,height=scroll.getViewportBounds().getHeight()-40;
         if(width<=0||height<=0)return;
         zoom.setValue(Math.max(24,Math.min(64,Math.min(width/g.width(),height/g.height())-2)));
     }
+    /**
+     * Rebuilds the tiles, object graphics, and input handlers from the current state.
+     */
     private void render() {
         grid.getChildren().clear();tiles.clear();if(vm.state()==null)return;
         var state=vm.state();double size=zoom.getValue();
@@ -94,6 +109,12 @@ final class GridView extends BorderPane {
             if(position.equals(selected))tile.getStyleClass().add("selected-tile");
         });
     }
+    /**
+     * Animates newly placed, moved, and removed objects between snapshots.
+     *
+     * @param old previous position or grove snapshot
+     * @param current current grove snapshot
+     */
     private void animateChanges(whimkin.dto.GroveState old,whimkin.dto.GroveState current){
         if(!Theme.MOTION)return;
         Map<ObjectId,Position> previous=new HashMap<>();old.creatures().forEach(c->previous.put(c.id(),c.position()));old.houses().forEach(h->previous.put(h.id(),h.position()));
@@ -116,12 +137,25 @@ final class GridView extends BorderPane {
             javafx.animation.ParallelTransition motion=new javafx.animation.ParallelTransition(shrink,fade);motion.setOnFinished(e->{tile.getChildren().remove(ghost);Theme.ring(tile);});motion.play();
         }
     }
+    /**
+     * Animates the meadow to indicate a rejected action.
+     */
     void reject() { Theme.shake(tiles.get(cursor)); }
+    /**
+     * Scrolls the viewport to bring the indicated tile into view.
+     *
+     * @param p tile position or collection entry
+     */
     private void reveal(Position p) {
         if(p==null)return;var grove=vm.state().grove();
         scroll.setHvalue(grove.width()<2?0:(double)p.x()/(grove.width()-1));
         scroll.setVvalue(grove.height()<2?0:(double)p.y()/(grove.height()-1));
     }
+    /**
+     * Handles tile navigation, selection, and keyboard moves.
+     *
+     * @param e keyboard event or exception to handle
+     */
     private void key(KeyEvent e) {
         int dx=switch(e.getCode()){case LEFT->-1;case RIGHT->1;default->0;};
         int dy=switch(e.getCode()){case UP->-1;case DOWN->1;default->0;};

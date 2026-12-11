@@ -24,6 +24,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Executes the real CLI; the live scenario is opt-in and uses a separate database. */
 class ManagementCliTest {
+    /**
+     * Checks that a failed connection produces a nonzero process exit status.
+     *
+     * @throws Exception if the test operation cannot complete
+     */
     @Test
     void startupFailureExitsNonzero() throws Exception {
         var command = builder(); command.environment().put("MONGODB_URI", "invalid-mongo-uri");
@@ -34,6 +39,11 @@ class ManagementCliTest {
         assertTrue(output.contains("Could not configure MongoDB"), output);
     }
 
+    /**
+     * Checks that help requires no databases and invalid arguments return a nonzero status.
+     *
+     * @throws Exception if the test operation cannot complete
+     */
     @Test
     void helpWorksWithoutDatabasesAndBadArgumentsExitNonzero() throws Exception {
         for (String argument : List.of("--help", "--unknown")) {
@@ -46,6 +56,11 @@ class ManagementCliTest {
         }
     }
 
+    /**
+     * Runs the CLI workflow across process restarts and simulated Redis data loss.
+     *
+     * @throws Exception if the test operation cannot complete
+     */
     @Test
     @EnabledIfEnvironmentVariable(named = "WHIMKIN_LIVE_TESTS", matches = "true")
     void fullCliDemoAcrossRestartsAndRedisKeyLoss() throws Exception {
@@ -255,11 +270,25 @@ class ManagementCliTest {
         }
     }
 
+    /**
+     * Reads a grove snapshot directly through the application services for assertions.
+     *
+     * @param db MongoDB database
+     * @param id MongoDB identifier of the requested record
+     * @return the assembled grove snapshot
+     */
     private static GroveState snapshot(MongoDatabase db, ObjectId id) {
         return new GroveState(new MongoGroveRepository(db).findById(id).orElseThrow(),
                 new MongoCreatureRepository(db).findByGrove(id), new MongoHouseRepository(db).findByGrove(id));
     }
 
+    /**
+     * Asserts that Redis contains the expected tile owners for the test grove.
+     *
+     * @param db MongoDB database
+     * @param stores shared Redis persistence adapters
+     * @param id MongoDB identifier of the requested record
+     */
     private static void assertGrid(MongoDatabase db, JedisStores stores, ObjectId id) {
         var state = snapshot(db, id); var expected = new HashMap<Position, ObjectId>();
         for (var c : state.creatures()) assertNull(expected.put(c.position(), c.id()));
@@ -267,14 +296,32 @@ class ManagementCliTest {
         assertEquals(expected, stores.readGrid(id));
     }
 
+    /**
+     * Asserts that the deleted grove has no remaining Redis keys.
+     *
+     * @param redis Redis client or inspection data
+     * @param id MongoDB identifier of the requested record
+     */
     private static void assertNoKeys(RedisClient redis, ObjectId id) {
         for (String key : List.of("grid:" + id, "undo:" + id, "village:" + id + ":state")) assertFalse(redis.exists(key), key);
     }
 
+    /**
+     * Appends a completed CLI check to the test evidence.
+     *
+     * @param transcript captured CLI dialogue
+     * @param message description of the error or operation
+     */
     private static void pass(StringBuilder transcript, String message) {
         transcript.append("[PASS] ").append(message).append('\n');
     }
 
+    /**
+     * Creates a CLI process configured for the test environment.
+     *
+     * @param args command-line arguments
+     * @return the configured process builder
+     */
     private static ProcessBuilder builder(String... args) {
         var command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-cp", System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")), ManagementCli.class.getName()));
@@ -282,6 +329,9 @@ class ManagementCliTest {
         return new ProcessBuilder(command).redirectErrorStream(true);
     }
 
+    /**
+     * Test driver for an interactive CLI subprocess.
+     */
     private static final class Cli implements AutoCloseable {
         private final Process process;
         private final BufferedWriter input;
@@ -291,6 +341,13 @@ class ManagementCliTest {
             Thread thread = new Thread(task, "cli-output"); thread.setDaemon(true); return thread;
         });
 
+        /**
+         * Starts the configured CLI subprocess and sets up command input and output capture.
+         *
+         * @param env environment settings for the subprocess
+         * @param transcript captured CLI dialogue
+         * @throws Exception if the test operation cannot complete
+         */
         Cli(Map<String, String> env, StringBuilder transcript) throws Exception {
             this.transcript = transcript;
             var builder = builder(); builder.environment().putAll(env);
@@ -302,16 +359,36 @@ class ManagementCliTest {
             }
         }
 
+        /**
+         * Sends a line to the CLI and waits for the next command prompt.
+         *
+         * @param lines lines of test output
+         * @throws Exception if the test operation cannot complete
+         * @return the formatted text
+         */
         String command(String... lines) throws Exception {
             transcript.append("\n[Input]\n").append(String.join("\n", lines)).append('\n');
             input.write(String.join("\n", lines)); input.newLine(); input.flush();
             return awaitPrompt();
         }
 
+        /**
+         * Checks that the indicated text appears in the CLI output.
+         *
+         * @param expected expected value used for comparison
+         * @param lines lines of test output
+         * @throws Exception if the test operation cannot complete
+         */
         void expect(String expected, String... lines) throws Exception {
             String actual = command(lines); assertTrue(actual.contains(expected), actual);
         }
 
+        /**
+         * Reads output until the command prompt appears or the process exits.
+         *
+         * @throws Exception if the test operation cannot complete
+         * @return the formatted text
+         */
         private String awaitPrompt() throws Exception {
             var text = new StringBuilder();
             Future<String> response = reader.submit(() -> {
@@ -326,6 +403,11 @@ class ManagementCliTest {
             finally { transcript.append("[Output]\n").append(text).append('\n'); }
         }
 
+        /**
+         * Closes the test subprocess and its command streams.
+         *
+         * @throws Exception if the test operation cannot complete
+         */
         @Override
         public void close() throws Exception {
             try {

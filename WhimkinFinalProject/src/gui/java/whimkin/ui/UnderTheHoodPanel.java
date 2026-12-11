@@ -4,12 +4,20 @@ import javafx.collections.ListChangeListener;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
+/**
+ * Displays live Redis and MongoDB state, operation logs, and recovery demo controls.
+ */
 final class UnderTheHoodPanel extends VBox {
     private final EditorController controller;
     private final EditorViewModel vm;
     private final Label status=Theme.label("","muted"),mongo=Theme.label("","muted"),grid=Theme.label("","muted"),undo=Theme.label("","muted"),cache=Theme.label("","muted");
     private final Label keys=Theme.label("","mono");
     private final TextArea log=new TextArea();
+    /**
+     * Builds the diagnostics controls and subscribes to inspection updates.
+     *
+     * @param controller controller for the current editor
+     */
     UnderTheHoodPanel(EditorController controller) {
         super(6);this.controller=controller;vm=controller.vm;getStyleClass().add("under-hood");
         setMinHeight(Region.USE_PREF_SIZE);
@@ -27,6 +35,9 @@ final class UnderTheHoodPanel extends VBox {
         vm.log.addListener((ListChangeListener<String>)c->{log.setText(String.join("\n\n",vm.log));log.positionCaret(0);});
         render();
     }
+    /**
+     * Displays the current Redis keys, cache lifetime, and grid comparison.
+     */
     private void render() {
         if(vm.state()==null)return;var snapshot=vm.snapshot.get();var inspection=vm.inspection.get();
         status.setText((snapshot.recovering()?"! RECOVERING":"✓ READY")+" · "+(inspection==null?"inspection unavailable":inspection.cacheDirty()?"cache bypassed":"cache clean"));
@@ -41,6 +52,9 @@ final class UnderTheHoodPanel extends VBox {
         }else undo.setText("Redis undo · present / unavailable to decode");
         cache.setText("Redis cache · "+EditorViewModel.cacheText(redis));
     }
+    /**
+     * Opens a read-only view of the captured Redis values.
+     */
     private void raw() {
         var inspection=vm.inspection.get();if(inspection==null){controller.message.accept("Redis inspection is unavailable.");return;}
         var redis=inspection.redis();

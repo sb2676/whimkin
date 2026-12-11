@@ -9,9 +9,17 @@ import whimkin.model.SpiritType;
 
 /** Runs the first database integration demonstration. */
 public final class DemoCli {
+    /**
+     * Prevents instantiation of this utility class.
+     */
     private DemoCli() {
     }
 
+    /**
+     * Runs the placement smoke demo and exits with an appropriate process status.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         int status = run(args);
         if (status != 0) {
@@ -19,6 +27,12 @@ public final class DemoCli {
         }
     }
 
+    /**
+     * Runs a small placement and collision scenario against the configured databases.
+     *
+     * @param args command-line arguments
+     * @return the process exit status
+     */
     private static int run(String[] args) {
         if (args.length == 1 && "--help".equals(args[0])) {
             System.out.println("Usage: DemoCli [demo]");

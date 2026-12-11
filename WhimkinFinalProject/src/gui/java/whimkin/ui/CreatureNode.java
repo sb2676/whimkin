@@ -7,6 +7,13 @@ import whimkin.model.*;
 
 /** Flat vector art. Body appearance is independent of the spirit badge. */
 public final class CreatureNode extends Group {
+    /**
+     * Draws a Whimkin body using its appearance and adds a badge for its spirit type.
+     *
+     * @param appearance body color and shape
+     * @param type spirit type to query or display
+     * @param size requested drawing size in pixels
+     */
     public CreatureNode(Appearance appearance, SpiritType type, double size) {
         Shape body = switch (appearance.shape()) {
             case CIRCLE -> new Circle(32, 33, 23);

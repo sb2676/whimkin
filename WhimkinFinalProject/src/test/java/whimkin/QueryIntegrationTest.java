@@ -17,7 +17,13 @@ import whimkin.persistence.mongo.*;
 import whimkin.service.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Verifies MongoDB filters, aggregation pipelines, execution statistics, and live seed queries.
+ */
 class QueryIntegrationTest {
+    /**
+     * Checks that name search uses a literal, anchored, case-sensitive prefix.
+     */
     @Test
     void prefixIsAnchoredCaseSensitiveAndEscapesRegexCharacters() {
         var db = new RecordingMongo(); var repository = new MongoCreatureRepository(db.database);
@@ -34,6 +40,9 @@ class QueryIntegrationTest {
         assertThrows(ValidationException.class, () -> repository.findByNamePrefix(grove, "x".repeat(41)));
     }
 
+    /**
+     * Checks that spirit queries constrain the grove and reconstruct the full creature record.
+     */
     @Test
     void typeFilterIsScopedToGroveAndMapsFullCreature() {
         var db = new RecordingMongo(); var sample = SeedService.sampleData().getFirst().creatures().getFirst();
@@ -45,6 +54,9 @@ class QueryIntegrationTest {
         assertEquals("FIRE", conditions.get(1).asDocument().getString("spiritType").getValue());
     }
 
+    /**
+     * Checks that the unassigned-creature lookup uses resident IDs from the same grove.
+     */
     @Test
     void unassignedLookupUsesHouseResidentReferencesAndSameGrove() {
         var db = new RecordingMongo(); var grove = new ObjectId();
@@ -60,6 +72,9 @@ class QueryIntegrationTest {
         assertEquals(0, stages.get(2).getDocument("$match").getDocument("homes").getInt32("$size").getValue());
     }
 
+    /**
+     * Checks that statistics combine grouped creature counts with residential capacity.
+     */
     @Test
     void statisticsCombineMongoGroupCountsWithHouseCapacity() {
         var db = new RecordingMongo(); var f = new CrudIntegrationTest.Fixture(); var g = f.grove();
@@ -84,6 +99,10 @@ class QueryIntegrationTest {
         assertThrows(ValidationException.class, () -> service.filterBySpiritType(g.id(), null));
     }
 
+    /**
+     * Checks that explain uses execution statistics and the same filters as the interactive
+     * queries.
+     */
     @Test
     void explainsUseExecutionStatsAndTheSameFiltersAsQueries() {
         var db = new RecordingMongo(); var f = new CrudIntegrationTest.Fixture(); var g = f.grove();
@@ -96,6 +115,11 @@ class QueryIntegrationTest {
         assertEquals(g.id().toHexString(), report.getString("groveId"));
     }
 
+    /**
+     * Runs the seed queries and execution plans against isolated live databases.
+     *
+     * @throws Exception if the test operation cannot complete
+     */
     @Test
     @EnabledIfEnvironmentVariable(named = "WHIMKIN_LIVE_TESTS", matches = "true")
     void liveSeedQueriesAndExecutionPlans() throws Exception {
@@ -134,6 +158,12 @@ class QueryIntegrationTest {
         }
     }
 
+    /**
+     * Builds a sample MongoDB document for the supplied creature.
+     *
+     * @param c creature record to use
+     * @return the BSON document
+     */
     private static Document creatureDocument(Creature c) {
         return new Document("_id", c.id()).append("villageId", c.groveId()).append("name", c.name())
                 .append("spiritType", c.spiritType().name())
@@ -141,6 +171,12 @@ class QueryIntegrationTest {
                 .append("position", new Document("x", c.position().x()).append("y", c.position().y()));
     }
 
+    /**
+     * Builds a sample MongoDB aggregation result for house occupancy.
+     *
+     * @param residents resident IDs or number of assigned residents
+     * @return a sample house occupancy aggregation document
+     */
     private static Document occupancy(int residents) {
         return new Document("_id", new ObjectId()).append("name", "Home").append("capacity", 2).append("residentCount", residents);
     }
@@ -154,6 +190,12 @@ class QueryIntegrationTest {
         final MongoDatabase database = (MongoDatabase) Proxy.newProxyInstance(MongoDatabase.class.getClassLoader(),
                 new Class<?>[]{MongoDatabase.class}, (proxy, method, args) -> collection((String) args[0]));
 
+        /**
+         * Creates a MongoDB collection double that captures calls and arguments.
+         *
+         * @param name name to display, validate, or save
+         * @return the test double or recorded result
+         */
         private Object collection(String name) {
             return Proxy.newProxyInstance(MongoCollection.class.getClassLoader(), new Class<?>[]{MongoCollection.class},
                     (proxy, method, args) -> switch (method.getName()) {
@@ -170,6 +212,13 @@ class QueryIntegrationTest {
                     });
         }
 
+        /**
+         * Creates an iterable double for the configured MongoDB results.
+         *
+         * @param type expected value type
+         * @param values collection of recorded values
+         * @return the test double or recorded result
+         */
         @SuppressWarnings("unchecked")
         private Object iterable(Class<?> type, List<?> values) {
             return Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> switch (method.getName()) {
@@ -188,6 +237,12 @@ class QueryIntegrationTest {
             });
         }
 
+        /**
+         * Exposes test documents through a MongoDB cursor double.
+         *
+         * @param iterator iterator over test results
+         * @return test documents through a MongoDB cursor double
+         */
         private Object cursor(Iterator<?> iterator) {
             return Proxy.newProxyInstance(MongoCursor.class.getClassLoader(), new Class<?>[]{MongoCursor.class},
                     (proxy, method, args) -> switch (method.getName()) {
@@ -198,6 +253,12 @@ class QueryIntegrationTest {
                     });
         }
 
+        /**
+         * Converts a query argument to a BSON document for assertions.
+         *
+         * @param value value to use
+         * @return the converted BSON document
+         */
         private BsonDocument bson(Bson value) {
             return value.toBsonDocument(Document.class, MongoClientSettings.getDefaultCodecRegistry());
         }

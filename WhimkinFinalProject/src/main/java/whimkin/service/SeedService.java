@@ -21,6 +21,15 @@ public final class SeedService {
     private final MongoHouseRepository houses;
     private final RecoveryService recovery;
 
+    /**
+     * Connects sample grove loading to authoritative storage and occupancy recovery.
+     *
+     * @param access per-grove readiness and locking
+     * @param groves repository for saved groves
+     * @param creatures repository for saved creatures
+     * @param houses repository for saved houses
+     * @param recovery service that reconciles Redis with MongoDB
+     */
     public SeedService(GroveAccess access, MongoGroveRepository groves, MongoCreatureRepository creatures,
                        MongoHouseRepository houses, RecoveryService recovery) {
         this.access = access;
@@ -30,10 +39,21 @@ public final class SeedService {
         this.recovery = recovery;
     }
 
+    /**
+     * Validates and loads a batch of sample groves, rebuilding their Redis occupancy.
+     *
+     * @return the newly saved grove records
+     */
     public List<Grove> seed() {
         return seed(sampleData());
     }
 
+    /**
+     * Validates and loads a batch of sample groves, rebuilding their Redis occupancy.
+     *
+     * @param data input data to validate or render
+     * @return the newly saved grove records
+     */
     public List<Grove> seed(List<GroveState> data) {
         validate(data);
         data = List.copyOf(data);
@@ -65,6 +85,11 @@ public final class SeedService {
         return data.stream().map(GroveState::grove).toList();
     }
 
+    /**
+     * Checks the entire seed batch for invalid IDs, coordinates, collisions, and residency.
+     *
+     * @param data input data to validate or render
+     */
     public static void validate(List<GroveState> data) {
         if (data == null || data.size() != 3 || data.stream().anyMatch(java.util.Objects::isNull)) {
             throw new ValidationException("Seed data must contain exactly three groves.");
@@ -92,15 +117,33 @@ public final class SeedService {
         }
     }
 
+    /**
+     * Tracks a seed identifier and rejects duplicates.
+     *
+     * @param ids set of identifiers tracked so far
+     * @param id MongoDB identifier of the requested record
+     */
     private static void addId(Set<ObjectId> ids, ObjectId id) {
         if (!ids.add(id)) throw new ValidationException("Seed ids must be distinct.");
     }
 
+    /**
+     * Checks a seed position for bounds and duplicate occupancy.
+     *
+     * @param grove grove record
+     * @param position zero-based tile position
+     * @param tiles tile positions already used in the grove
+     */
     private static void checkSeedTile(Grove grove, Position position, Set<Position> tiles) {
         checkTile(grove, position);
         if (!tiles.add(position)) throw new ValidationException("Seed objects cannot share a tile.");
     }
 
+    /**
+     * Builds the three sample groves and their inhabitants.
+     *
+     * @return the three sample grove snapshots
+     */
     public static List<GroveState> sampleData() {
         String[] groveNames = {"Fern Grove", "Mist Grove", "Ember Grove"};
         String[][] creatureNames = {{"Ember", "Ripple", "Moss", "Zephyr"},
@@ -126,6 +169,12 @@ public final class SeedService {
         return List.copyOf(data);
     }
 
+    /**
+     * Constructs a deterministic MongoDB identifier from a seed number.
+     *
+     * @param number numeric seed identifier
+     * @return the deterministic MongoDB identifier
+     */
     private static ObjectId seedId(int number) {
         return new ObjectId(String.format("%024x", number));
     }
