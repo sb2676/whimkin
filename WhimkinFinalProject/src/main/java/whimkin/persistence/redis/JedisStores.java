@@ -129,6 +129,11 @@ public final class JedisStores implements GridStore, UndoStore, CacheStore, Insp
                 Optional.ofNullable((String) values.get(2)), ((Number) values.get(3)).longValue());
     }
 
+    @Override
+    public void simulateGridLoss(ObjectId groveId) {
+        clearGrid(groveId);
+    }
+
     private static String gridKey(ObjectId groveId) {
         return "grid:" + groveId.toHexString();
     }

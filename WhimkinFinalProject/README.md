@@ -1,6 +1,18 @@
 # Whimkin
 
-A headless Java editor for forest-spirit groves, with MongoDB persistence and Redis occupancy, undo, recovery, and caching. The complete CLI demonstration is verified; JavaFX remains an optional scaffold.
+A Java editor for forest-spirit groves, with a JavaFX desktop GUI and a headless CLI. MongoDB persists groves, Whimkins, and houses; Redis provides occupancy, undo, recovery, and caching.
+
+## Start the GUI
+
+See the [complete GUI setup and manual testing guide](docs/GUI.md) for JDK configuration, isolated test databases, keyboard controls, and a detailed acceptance checklist. With JDK 25, Maven 3.9+, and Docker Desktop running:
+
+```powershell
+docker compose up -d --wait
+mvn -Pgui clean verify
+mvn -Pgui javafx:run
+```
+
+On this machine, set `$env:JAVA_HOME = 'C:\Program Files\Java\jdk-25.0.5.1'` if Maven reports JDK 17. The GUI provides the Grove Hall, shape-based creature art, drag-and-drop placement/movement, residents, search, statistics, undo, recovery, and an always-visible Under the Hood panel with actual Redis keys/TTL and expected operation steps. Start with **Load sample groves**, then open Fern Grove. Close the GUI before a clean rebuild or running another writer such as the CLI.
 
 ## Build and run
 
@@ -26,7 +38,7 @@ If the default ports are occupied, set `MONGODB_PORT` and `REDIS_PORT` before st
 | `REDIS_URI` | `redis://localhost:6379/0` |
 | `CACHE_TTL_SECONDS` | `30` (positive integer) |
 
-`mvn clean verify` runs offline model, service, and CLI startup checks. `mvn -Pgui clean verify` also compiles the optional JavaFX scaffold. Two live scenarios are opt-in; see [test instructions](docs/TESTING.md). The latest backend-preparation live run passed all 68 tests with no failures or skips; the original step 6 evidence preserves its 58-test checkpoint.
+`mvn clean verify` runs offline model, service, and CLI startup checks. `mvn -Pgui clean verify` also compiles JavaFX and runs GUI view-model checks. Three live scenarios are opt-in; see [test instructions](docs/TESTING.md). The complete live GUI/backend verification passed all 74 tests without failures or skips; earlier evidence preserves its original checkpoints.
 
 For the original placement smoke test, run `java -cp "target/whimkin-0.1.0-SNAPSHOT.jar;target/dependency/*" whimkin.app.DemoCli demo`. It creates a new 5-by-5 Fern Grove, saves Ember at `(1,1)`, and reports a rejected collision. For the complete presentation, follow [the demo walkthrough](docs/DEMO.md).
 
@@ -81,7 +93,8 @@ For Fern Grove, `search` with `Em` returns Ember, `filter` with `FIRE` returns E
 ## Project map
 
 - `src/main/java/whimkin` contains the models, persistence adapters, services, and headless entry point.
-- `src/gui/java/whimkin/ui` contains the optional GUI placeholders.
+- `src/gui/java/whimkin/ui` contains the JavaFX editor, its controller, view model, and shape-built artwork; `src/gui/resources` contains the stylesheet and licensed Nunito fonts.
+- `src/gui/test` contains GUI view-model checks and an opt-in live JavaFX workflow test.
 - `src/test/java/whimkin` contains completed model/service tests, driver query checks, and opt-in live query and CLI verification.
 - `docs` contains the [architecture](docs/ARCHITECTURE.md), [demo plan](docs/DEMO.md), and [testing plan](docs/TESTING.md).
 
@@ -97,9 +110,9 @@ Submit the source, tests, `pom.xml`, `compose.yaml`, README, and `docs` includin
 
 `WhimkinApplication.inspection().inspect(groveId)` reads raw Redis values, including malformed grid fields or JSON. Cache TTL follows Redis: `-2` means missing or expired (those cases cannot be distinguished), `-1` means present without expiry, and nonnegative values are remaining seconds. `cacheDirty` and `recovering` are the real local safety flags. Inspection neither fills the cache nor repairs stale data. `GroveStatistics.creatureTotal()` and `emptyTileCount(width, height)` provide UI totals; residents stay on their own creature tiles and are not counted twice.
 
-All future GUI backend calls, including application open, state/undo/inspection reads, writes, recovery, and close, go through `EditorController.submit`. Its single `BackendExecutor` runs calls in order on `whimkin-backend` and delivers callbacks through `Platform.runLater`. Callbacks update views only. Shutdown queues resource cleanup behind accepted work without waiting on the JavaFX thread; do not call `get`, `join`, or synchronous services on that thread.
+All GUI backend calls, including application open, state/undo/inspection reads, writes, recovery, and close, go through `EditorController.submit`. Its single `BackendExecutor` runs calls in order on `whimkin-backend` and delivers callbacks through `Platform.runLater`. Callbacks update views only. Shutdown queues resource cleanup behind accepted work without waiting on the JavaFX thread; do not call `get`, `join`, or synchronous services on that thread.
 
-The GUI profile now uses a plain `WhimkinLauncher` and the [OpenJFX Maven plugin](https://github.com/openjfx/javafx-maven-plugin). The current application is only a runtime scaffold; the editor screens are still the next step. These checks start JavaFX, verify the worker/callback threads, and exit without showing a window:
+The GUI profile uses a plain `WhimkinLauncher` and the [OpenJFX Maven plugin](https://github.com/openjfx/javafx-maven-plugin). These checks start JavaFX, verify the worker/callback threads, and exit without showing a window:
 
 ```powershell
 mvn -Pgui javafx:run "-Djavafx.args=--check-runtime"
@@ -108,3 +121,5 @@ java --enable-native-access=ALL-UNNAMED -cp "target/classes;target/dependency/*"
 ```
 
 Both launch paths were verified. The classpath variant emits JavaFX's unnamed-module configuration warning; the Maven launch uses its module-path configuration. The [runtime results](docs/evidence/gui-prep/runtime-checks.txt), [68-test summary](docs/evidence/gui-prep/junit-summary.txt), and [inspection/CLI transcript](docs/evidence/gui-prep/full-cli-transcript.txt) are preserved separately from step 6 evidence.
+
+The full implementation evidence is under [docs/evidence/gui](docs/evidence/gui). `InspectionService.simulateRedisLoss` deletes only the selected grove's grid key under its lock, marks that grove read-only before deletion, and leaves MongoDB/undo/cache contents intact. Recovery rebuilds derived state. The operation log explicitly describes expected steps; the raw inspection panel contains actual database observations. Inspection polling once per second does not refill an expired cache.

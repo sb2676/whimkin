@@ -2,7 +2,15 @@
 
 Run `mvn clean verify` for model and management tests. Run `mvn -Pgui clean verify` to also compile the GUI source. Neither build requires a database.
 
-The latest backend-preparation live run passed **68 tests, zero failures, zero errors, zero skips**. Default offline runs execute 66 checks and skip the two live scenarios. All existing test placeholders have been filled. JavaFX launch/thread handoff is verified; editor screens remain unimplemented. The original step 6 checkpoint below preserves its 58-test evidence.
+The latest complete GUI/backend live run passed **74 tests, zero failures, zero errors, zero skips**. The GUI profile's ordinary offline run enables 71 checks and skips three opt-in live scenarios. The headless profile enables 68 checks and skips the two backend live scenarios. Earlier sections below preserve their original checkpoint evidence.
+
+## Complete GUI verification (2026-12-11)
+
+The full run used JDK 25, MongoDB 8.0, Redis 7.4, and the isolated `whimkin-gui-check` Compose project on ports 27018/6380. MongoDB database `whimkin_gui_final_test` and Redis database 3 were separate from manual sample groves and the normal application. Both `WHIMKIN_LIVE_TESTS=true` and `WHIMKIN_GUI_LIVE_TESTS=true` were enabled for `mvn -B -Pgui clean verify`. A clean headless build also passed.
+
+`EditorViewModelTest` checks undo eligibility, exact grid ownership, cache TTL sentinel handling, and bounded honest operation logs. `InspectionServiceTest` verifies the scoped Redis-loss demo blocks edits before deletion, preserves authoritative objects and other groves, preserves undo/cache, and remains blocked if deletion is uncertain. `GuiFlowTest` opens an actual JavaFX scene and exercises creator fields, keyboard movement, editing, service collision/capacity rejections, newest-house undo, prefix search input, read-only recovery, and exact Redis reconstruction. It removes only the grove it created after success.
+
+The native drag/drop routes are checked separately in the desktop app; the automated workflow invokes forms, keyboard events and controller calls rather than synthesizing an operating-system dragboard. GUI screenshots were reviewed at a 1280 by 760 scene size. Full initialization, reproduction commands, and manual acceptance cases are in [GUI.md](GUI.md); preserved screenshots, workflow transcript and test counts are in [evidence/gui](evidence/gui).
 
 ## GUI preparation verification (2026-12-11)
 

@@ -23,4 +23,17 @@ public final class InspectionService {
         var snapshot = redis.inspect(groveId);
         return new GroveInspection(groveId, snapshot, access.isRecovering(groveId), access.isCacheDirty(groveId));
     }
+
+    /** Deliberately lose only one derived grid; block edits until explicit recovery. */
+    public void simulateRedisLoss(ObjectId groveId) {
+        var lock = access.lock(groveId);
+        lock.lock();
+        try {
+            requireGrove(groves, groveId);
+            access.block(groveId);
+            redis.simulateGridLoss(groveId);
+        } finally {
+            lock.unlock();
+        }
+    }
 }

@@ -10,6 +10,31 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class InspectionServiceTest {
     @Test
+    void demoLossIsScopedBlocksBeforeDeletionAndPreservesAuthoritativeDataUndoAndCache() {
+        var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c=f.creature(g.id());
+        var other=f.grove(); f.creature(other.id()); var h=f.houses.placeHouse(g.id(),"Home",new whimkin.model.Position(1,0));
+        f.groves.getState(g.id()); var cache=f.cached.get(g.id()); var undo=f.undos.get(g.id());
+        var service=new InspectionService(f.access,f.gr,new whimkin.persistence.redis.InspectionStore() {
+            public RedisInspection inspect(ObjectId id) { throw new UnsupportedOperationException(); }
+            public void simulateGridLoss(ObjectId id) { assertEquals(g.id(),id);assertTrue(f.groves.isRecovering(id));f.clearGrid(id); }
+        });
+        service.simulateRedisLoss(g.id());
+        assertTrue(f.readGrid(g.id()).isEmpty());assertFalse(f.readGrid(other.id()).isEmpty());
+        assertEquals(c,f.cs.get(c.id()));assertEquals(h,f.hs.get(h.id()));assertEquals(cache,f.cached.get(g.id()));assertEquals(undo,f.undos.get(g.id()));
+        assertFalse(f.groves.isRecovering(other.id()));
+        assertThrows(ConsistencyException.class,()->f.houses.renameHouse(g.id(),h.id(),"Blocked"));
+        assertThrows(NotFoundException.class,()->service.simulateRedisLoss(new ObjectId()));
+        f.recovery.recover(g.id());assertFalse(f.groves.isRecovering(g.id()));assertEquals(2,f.readGrid(g.id()).size());
+    }
+
+    @Test
+    void uncertainDemoDeletionLeavesWritesBlocked() {
+        var f=new CrudIntegrationTest.Fixture();var g=f.grove();
+        var service=new InspectionService(f.access,f.gr,id->new RedisInspection(Map.of(),Optional.empty(),Optional.empty(),-2));
+        assertThrows(UnsupportedOperationException.class,()->service.simulateRedisLoss(g.id()));
+        assertTrue(f.groves.isRecovering(g.id()));
+    }
+    @Test
     void reportsRawValuesWithoutFillingCacheRepairingKeysOrChangingFlags() {
         var f = new CrudIntegrationTest.Fixture(); var g = f.grove();
         var fields = new HashMap<>(Map.of("broken tile", "not an object id"));

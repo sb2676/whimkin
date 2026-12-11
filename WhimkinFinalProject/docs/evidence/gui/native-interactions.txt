@@ -1,0 +1,16 @@
+Native Windows desktop verification, 2026-12-11
+Launch: mvn -B -Pgui javafx:run (JDK 25; JavaFX module-path launch)
+Isolated MongoDB: whimkin_gui_manual_test at localhost:27018
+Isolated Redis: localhost:6380 database 0
+
+[PASS] Grove Hall renders three seeded groves and actual tiled minimaps.
+[PASS] Open Fern Grove through its card.
+[PASS] Drag creator preview to (4,1): Sprout appears and MongoDB confirms position {x:4,y:1}.
+[PASS] Drag Sprout to (5,3): MongoDB confirms the new position and the original tile is free.
+[PASS] Drag house token to (4,3): Cottage 1 is saved with no residents; creator advances to Cottage 2.
+[PASS] Drag Sprout from its grid tile to a resident slot in Cottage 1's inspector: residentIds contains Sprout and the creature remains at (5,3).
+[PASS] Drag Sprout onto Cottage 1's occupied tile: service reports 'Tile (4, 3) is occupied.'; operation log records rejection; MongoDB still has Sprout at (5,3).
+[PASS] Under the Hood compares nine actual grid fields to five creatures plus four houses and reports exact ownership agreement.
+[PASS] Close the window: Maven GUI process exits cleanly.
+
+These are native input checks, separate from GuiFlowTest's form/controller/keyboard workflow.

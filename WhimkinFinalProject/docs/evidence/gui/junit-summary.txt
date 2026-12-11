@@ -1,0 +1,24 @@
+Full GUI + backend verification, 2026-12-11
+JDK 25; MongoDB 8.0; Redis 7.4
+Isolated Compose project: whimkin-gui-check; ports 27018 / 6380
+MONGODB_DATABASE=whimkin_gui_final_test; REDIS_URI=redis://127.0.0.1:6380/3
+WHIMKIN_LIVE_TESTS=true; WHIMKIN_GUI_LIVE_TESTS=true
+Command: mvn -B -Pgui clean verify dependency:copy-dependencies -DincludeScope=runtime
+
+whimkin.BackendExecutorTest: tests=2, failures=0, errors=0, skipped=0
+whimkin.CrudIntegrationTest: tests=10, failures=0, errors=0, skipped=0
+whimkin.DomainMappingTest: tests=5, failures=0, errors=0, skipped=0
+whimkin.GridServiceTest: tests=3, failures=0, errors=0, skipped=0
+whimkin.GroveServiceTest: tests=7, failures=0, errors=0, skipped=0
+whimkin.HouseServiceTest: tests=14, failures=0, errors=0, skipped=0
+whimkin.InspectionServiceTest: tests=5, failures=0, errors=0, skipped=0
+whimkin.ManagementCliTest: tests=3, failures=0, errors=0, skipped=0
+whimkin.QueryIntegrationTest: tests=6, failures=0, errors=0, skipped=0
+whimkin.RecoveryServiceTest: tests=8, failures=0, errors=0, skipped=0
+whimkin.SeedServiceTest: tests=6, failures=0, errors=0, skipped=0
+whimkin.service.GroveAccessTest: tests=1, failures=0, errors=0, skipped=0
+whimkin.ui.EditorViewModelTest: tests=3, failures=0, errors=0, skipped=0
+whimkin.ui.GuiFlowTest: tests=1, failures=0, errors=0, skipped=0
+
+TOTAL: tests=74, failures=0, errors=0, skipped=0
+Separate clean headless build: 70 discovered, 68 executed, 2 opt-in scenarios skipped; zero failures/errors.

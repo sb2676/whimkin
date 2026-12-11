@@ -1,0 +1,10 @@
+[PASS] Application opens and a 6x5 grove is created through the GUI controller
+[PASS] Occupied destination rejected; saved position stays unchanged
+[PASS] Alt+Down routes through the same move service
+[PASS] Inspector stays editable after a successful save
+[PASS] A third resident is rejected and creatures keep separate tiles
+[PASS] Undo removes only the newest empty house and consumes its slot
+[PASS] Search input reaches the MongoDB prefix query and filters the list
+[PASS] Scoped Redis loss shows read-only state while MongoDB objects remain visible
+[PASS] Queries work while blocked; recovery reconstructs exact Redis owners and restores editing
+[PASS] Only the grove created by this test is deleted
