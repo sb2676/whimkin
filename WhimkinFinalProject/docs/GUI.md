@@ -86,7 +86,7 @@ The JAR is thin and requires the dependency directory. On Linux/macOS, replace t
 4. Change the Whimkin name, spirit, body color, and body shape. The preview updates immediately. Spirit type changes the badge, independently of the body color.
 5. Drag the preview onto an empty tile, or use **Place on tile…** and enter zero-based X/Y coordinates. Create a house the same way using its token or **Place house on tile…**.
 6. Click an object or a Whimkin list row to inspect it. Save Whimkin edits, rename a house, or remove an object with confirmation. Click an empty tile or press Escape for the grove dashboard.
-7. Drag objects between tiles. Select a house to manage its residents. Drag a Whimkin from the grid/list onto a resident slot, or choose it from the resident dropdown and click **Assign resident**. Use **×** to unassign it.
+7. Drag objects between tiles. Select a cottage to open its Residents section. Drag a Whimkin from the grid or list onto a resident slot, or choose it from the resident dropdown and click **Assign resident**. Use **×** to unassign it.
 
 ## 6. Manual acceptance checklist
 
@@ -96,16 +96,16 @@ Use a new 6 by 5 grove for editing tests. The sample-specific query checks below
 | --- | --- | --- |
 | Creature CRUD | Create a Whimkin at `(0,0)`; select it; change name, spirit, shape, and custom color; Save | Preview and saved object agree; editor remains usable after saving |
 | House CRUD | Place a named house at `(0,2)`; rename it in the inspector; move it | One house occupies its new tile; the old tile is available |
-| Collision | Drag a Whimkin onto an occupied house tile | Service rejection appears; the original positions remain saved. Dropping on a house tile does not assign a resident |
+| Collision | Drag a Whimkin onto an occupied house tile | The occupied-tile message directs you to Assign resident in the Inspector. The Whimkin stays on its original tile |
 | Bounds | Use Place on tile with X equal to the grove width, or Y equal to its height | Service reports an out-of-bounds tile; nothing is placed |
 | Required fields | Try an empty/whitespace name or a name longer than 40 characters | Backend validation message appears; saved objects remain valid |
 | Residents | Create three Whimkins and one empty house; assign two; then attempt a third | Two lanterns light; third assignment is rejected; all creatures keep their own tiles |
 | Existing home | Try assigning a housed Whimkin to a second house | Rejected until you unassign it from its current house |
 | Full-slot drag | With a full house selected, drag a third Whimkin onto either filled slot | The attempt still reaches the service and is rejected |
 | Resident cleanup | Remove a housed Whimkin | It disappears from the grid and the house's resident list |
-| House removal | Remove an occupied house | Creatures remain on their tiles and become unassigned |
-| Undo | Place empty house A, then empty house B; click Undo house placement | Only B disappears. No older history is restored |
-| Undo eligibility | Place a house and assign a resident, or move that house | Undo disables and the tooltip explains the recorded slot. Unassigning residents can make an unmoved recorded house eligible again |
+| House removal | Remove an occupied house | The confirmation explains that deletion is permanent. After confirming, the creatures remain on their tiles and become unassigned |
+| Undo | Place empty house A, then empty house B; click **Undo Last Placement** | Only B disappears. No older history is restored |
+| Undo eligibility | Place a house and assign a resident, or move that house | **Undo Last Placement** is disabled. Unassigning the residents makes the cottage eligible again if it is still on its placement tile |
 | Prefix search | In untouched Fern Grove search `Em` | Only Ember remains in the left list; other creatures are dimmed |
 | Literal prefix | Search `.*` | It is treated as literal text, not a wildcard |
 | Combined filters | Clear search, choose Fire, then toggle Unassigned only | Filters intersect. In untouched Fern Grove, Ember is Fire and housed, so the combination has no matches |
@@ -113,7 +113,7 @@ Use a new 6 by 5 grove for editing tests. The sample-specific query checks below
 | Dashboard | Clear selection in untouched Fern Grove | One creature per spirit, 3 houses, 3 free resident spots, and 23 empty tiles |
 | Cache expiry | Keep the editor open without editing or Refresh; watch Under the Hood for at least 31 seconds | The real TTL decreases, then says Missing / expired. Polling does not refill the state cache |
 | Cache refresh | Edit an object after expiry or click Refresh | State is fetched again and the TTL resets to approximately 30 seconds; log labels service sequences as Expected steps |
-| Redis reconstruction | Click Simulate Redis loss, confirm, then Recover now | Only the current grid key is deleted; the read-only banner appears; MongoDB objects remain visible; recovery rebuilds exact ownership and restores editing |
+| Redis reconstruction | Click Simulate Redis loss, confirm, then **Rebuild Redis Grid** | Only the current grid key is deleted; the read-only banner appears; MongoDB objects remain visible; recovery rebuilds exact ownership and restores editing |
 | Read-only queries | Search/filter before recovering the simulated loss | Queries and browsing still work; mutation controls and dragging stay disabled |
 | Explain indexes | Set a prefix and spirit filter, then Explain indexes | A selectable, copyable executionStats JSON dialog opens. With All spirits, the type explanation uses Fire |
 | Raw data | Click Raw values | Actual grid fields, undo JSON, cached JSON, Redis TTL, and local flags appear. Missing and expired keys are not presented as cache hits |
@@ -133,7 +133,7 @@ The log records the last twenty action results. Its step descriptions are expect
 | Alt+arrows in the grid | Move the selected object one tile through the same move service |
 | Delete outside a text field | Confirm removal of the selected object |
 | Escape | Cancel a native drag or clear selection |
-| Ctrl+Z outside a text field | Undo house placement when its button is enabled |
+| Ctrl+Z outside a text field | Use **Undo Last Placement** when its button is enabled |
 | Place on tile / Place house on tile | Create using coordinate dialogs without dragging |
 | Resident dropdown + Assign resident | Assign without dragging |
 | Ctrl+mouse wheel / zoom slider / Fit | Adjust tile size or fit the grove |
@@ -206,7 +206,7 @@ To run only the GUI workflow, retain the isolated configuration and use `mvn -Pg
 | Old GUI after editing source | Close the running app and relaunch after compiling; a JVM can keep old classes in memory |
 | Clean cannot delete a file | Close all Whimkin windows/processes launched from this build and retry |
 | Sample IDs already exist | Open the existing samples. Seed intentionally does not replace them |
-| Needs recovery / editing disabled | Recover from the Hall menu, banner, or Under the Hood. If recovery fails, the service message explains why; MongoDB stays readable |
+| Needs recovery / editing disabled | Choose **Rebuild Redis Grid** in the Hall menu, banner, or Under the Hood. The action rebuilds tile occupancy from the saved grove. If it fails, editing stays paused and MongoDB remains readable |
 | No search results | Prefix search is case-sensitive and intersects spirit and unassigned filters |
 | Long forms/lists are cut off | Scroll the left rail or inspector independently; Under the Hood stays visible |
 

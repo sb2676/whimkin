@@ -8,6 +8,7 @@ import whimkin.app.BackendExecutor;
 import whimkin.app.WhimkinApplication;
 import whimkin.model.*;
 import whimkin.dto.*;
+import whimkin.exception.ConflictException;
 import org.bson.types.ObjectId;
 
 /** The GUI's single entry point for backend calls, including application open/close. */
@@ -172,10 +173,21 @@ public final class EditorController implements AutoCloseable {
         mutate("Place " + name, "Redis HSETNX → MongoDB insert → replace undo → cache DEL", () -> app.houses().placeHouse(id, name, tile).id());
     }
     public void move(ObjectId object, Position tile) {
-        ObjectId id = vm.groveId(); boolean creature = vm.creature(object) != null;
+        ObjectId id = vm.groveId();
+        boolean creature = vm.creature(object) != null;
+        boolean movingOntoCottage = creature && vm.state().houses().stream().anyMatch(h -> h.position().equals(tile));
         mutate("Move to " + EditorViewModel.tile(tile), "HSETNX destination → MongoDB update → HDEL origin → cache DEL", () -> {
-            if (creature) app.creatures().moveCreature(id, object, tile); else app.houses().moveHouse(id, object, tile);
-            return object;
+            try {
+                if (creature) app.creatures().moveCreature(id, object, tile);
+                else app.houses().moveHouse(id, object, tile);
+                return object;
+            } catch (ConflictException failure) {
+                if (movingOntoCottage) {
+                    throw new ConflictException(failure.getMessage()
+                            + " Select the cottage and use Assign resident in the Inspector.", failure);
+                }
+                throw failure;
+            }
         });
     }
     public void editCreature(ObjectId object, String name, SpiritType type, Appearance appearance) {
@@ -206,12 +218,12 @@ public final class EditorController implements AutoCloseable {
     public void undo() {
         if (!vm.undoEnabled()) return;
         ObjectId id = vm.groveId();
-        mutate("Undo house placement", "Check undo → MongoDB delete empty house → HDEL tile → clear undo → cache DEL", () -> {
+        mutate("Undo Last Placement", "Check undo → MongoDB delete empty house → HDEL tile → clear undo → cache DEL", () -> {
             app.houses().undoLastPlacement(id); return null;
         });
     }
     public void recover(ObjectId id) {
-        if (!vm.inEditor.get()) { hallAction("Recover grove", () -> { app.recovery().recover(id); return null; }); return; }
+        if (!vm.inEditor.get()) { hallAction("Rebuild Redis Grid", () -> { app.recovery().recover(id); return null; }); return; }
         if (vm.busy.get()) return;
         vm.busy.set(true); vm.activity.set("Rebuilding Redis from MongoDB...");
         submit(() -> { app.recovery().recover(id); return null; }, ignored -> {

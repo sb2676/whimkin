@@ -40,7 +40,7 @@ final class GroveHallView extends BorderPane {
         Label status = Theme.label(data.recovering()?"! Needs recovery":"✓ Ready",data.recovering()?"chip-warn":"chip-ok");
         MenuItem rename = new MenuItem("Rename"); rename.setDisable(data.recovering());
         rename.setOnAction(e -> EditorDialogs.rename(getScene().getWindow(),"Rename grove",g.name(),name->controller.renameGrove(g.id(),name)));
-        MenuItem recover = new MenuItem("Recover"); recover.setOnAction(e -> controller.recover(g.id()));
+        MenuItem recover = new MenuItem("Rebuild Redis Grid"); recover.setOnAction(e -> controller.recover(g.id()));
         MenuItem delete = new MenuItem("Delete"); delete.setDisable(data.recovering()); delete.setOnAction(e -> {
             if(EditorDialogs.confirm(getScene().getWindow(),"Delete “"+g.name()+"”?","This removes "+data.stats().creatureTotal()+
                     " Whimkins and "+data.stats().houseCount()+" houses. This cannot be undone.","Delete grove")) controller.deleteGrove(g.id());

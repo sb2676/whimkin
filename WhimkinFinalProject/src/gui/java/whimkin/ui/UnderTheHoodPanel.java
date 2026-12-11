@@ -16,9 +16,9 @@ final class UnderTheHoodPanel extends VBox {
         for(Label label:new Label[]{status,mongo,grid,undo,cache,keys})label.setMinHeight(Region.USE_PREF_SIZE);
         log.setEditable(false);log.setWrapText(true);log.setPrefRowCount(2);log.setPrefHeight(78);log.setMinHeight(62);log.getStyleClass().add("operation-log");log.setAccessibleText("Last twenty operations and their expected steps");
         Button loss=Theme.button("Simulate Redis loss",()->{
-            if(EditorDialogs.confirm(getScene().getWindow(),"Simulate Redis loss?","Delete only grid:"+vm.groveId().toHexString()+". MongoDB stays saved; editing will pause until recovery.","Simulate loss"))controller.simulateLoss();});
+            if(EditorDialogs.confirm(getScene().getWindow(),"Simulate Redis loss?","Delete only grid:"+vm.groveId().toHexString()+". MongoDB stays saved. Use Rebuild Redis Grid to resume editing.","Simulate loss"))controller.simulateLoss();});
         loss.disableProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(()->!vm.writable(),vm.busy,vm.snapshot));
-        Button recover=Theme.button("Recover now",()->controller.recover(vm.groveId()));recover.disableProperty().bind(vm.busy);
+        Button recover=Theme.button("Rebuild Redis Grid",()->controller.recover(vm.groveId()));recover.disableProperty().bind(vm.busy);
         Button explain=Theme.button("Explain indexes",controller::explain);explain.disableProperty().bind(vm.busy);
         Button raw=Theme.button("Raw values",this::raw);raw.disableProperty().bind(vm.busy);
         getChildren().addAll(Theme.label("Under the Hood","panel-title"),status,mongo,grid,undo,cache,keys,

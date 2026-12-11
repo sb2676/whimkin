@@ -51,9 +51,20 @@ final class InspectorPanel extends VBox {
         getChildren().addAll(tile,editing);
     }
     private void house(House h) {
-        getChildren().addAll(Theme.label(h.name(),"panel-title"),Theme.label("Tile "+EditorViewModel.tile(h.position())+" · "+h.residentIds().size()+" / 2 residents","muted"));
+        Label title = Theme.label(h.name(), "panel-title");
+        title.setWrapText(false);
+        HBox heading = new HBox(8, title, Theme.spacer(), Theme.label("Tile " + EditorViewModel.tile(h.position()), "muted"));
+        heading.setAlignment(Pos.CENTER_LEFT);
+        getChildren().add(heading);
         TextField name=new TextField(h.name());name.setAccessibleText("Selected house name");
-        VBox editing=new VBox(8,name,Theme.button("Rename house",()->controller.renameHouse(h.id(),name.getText()),"primary"),Theme.label("Resident slots · drop a Whimkin here","field-label"));
+        ComboBox<Creature> choices=new ComboBox<>();choices.getItems().setAll(vm.state().creatures());choices.setMaxWidth(Double.MAX_VALUE);choices.setPromptText("Choose a Whimkin…");choices.setAccessibleText("Resident to assign");
+        choices.setMinWidth(0);
+        choices.setConverter(new StringConverter<>(){public String toString(Creature c){return c==null?"":c.name();}public Creature fromString(String s){return null;}});
+        Button assign=Theme.button("Assign resident",()->{if(choices.getValue()!=null)controller.assign(h.id(),choices.getValue().id());});assign.disableProperty().bind(choices.valueProperty().isNull());
+        HBox assignment = new HBox(8, choices, assign);
+        HBox.setHgrow(choices, Priority.ALWAYS);
+        VBox editing=new VBox(8,Theme.label("Residents ("+h.residentIds().size()+"/"+h.capacity()+")","panel-title"),assignment,
+                Theme.label("Drop a Whimkin into a slot or choose one above. Residents keep their own tiles.","muted"));
         for(int i=0;i<2;i++) {
             ObjectId resident=i<h.residentIds().size()?h.residentIds().get(i):null;
             Creature creature=resident==null?null:vm.creature(resident);
@@ -71,10 +82,9 @@ final class InspectorPanel extends VBox {
                 if(accepted){controller.assign(h.id(),new ObjectId(payload.substring(9)));Theme.pulse(slot);}slot.getStyleClass().removeAll("slot-hover");e.setDropCompleted(accepted);e.consume();});
             editing.getChildren().add(slot);
         }
-        ComboBox<Creature> choices=new ComboBox<>();choices.getItems().setAll(vm.state().creatures());choices.setMaxWidth(Double.MAX_VALUE);choices.setPromptText("Choose a Whimkin…");choices.setAccessibleText("Resident to assign");
-        choices.setConverter(new StringConverter<>(){public String toString(Creature c){return c==null?"":c.name();}public Creature fromString(String s){return null;}});
-        Button assign=Theme.button("Assign resident",()->{if(choices.getValue()!=null)controller.assign(h.id(),choices.getValue().id());});assign.disableProperty().bind(choices.valueProperty().isNull());
-        editing.getChildren().addAll(choices,assign,Theme.label("Residents keep their own tiles. A house has two spots.","muted"),Theme.button("Remove house",this::removeSelected,"danger"));
+        editing.getChildren().addAll(new Separator(),name,
+                Theme.button("Rename house",()->controller.renameHouse(h.id(),name.getText()),"primary"),
+                Theme.button("Remove house",this::removeSelected,"danger"));
         bindEditing(editing);getChildren().add(editing);
     }
     private void bindEditing(VBox editing) {
@@ -84,6 +94,6 @@ final class InspectorPanel extends VBox {
         if(!vm.writable()||vm.selection.get()==null)return;
         Creature c=vm.creature(vm.selection.get());House h=vm.house(vm.selection.get());if(c==null&&h==null)return;
         String name=c==null?h.name():c.name();
-        if(EditorDialogs.confirm(getScene().getWindow(),"Remove “"+name+"”?",c==null?"Residents will remain on their tiles and become unassigned.":"This removes the Whimkin and its house assignment.","Remove"))controller.remove(vm.selection.get());
+        if(EditorDialogs.confirm(getScene().getWindow(),"Remove “"+name+"”?",c==null?"This cottage will be permanently deleted. Residents will remain on their tiles and become unassigned.":"This removes the Whimkin and its house assignment.","Remove"))controller.remove(vm.selection.get());
     }
 }

@@ -96,7 +96,7 @@
 .cursor-tile { -fx-border-color: #5C8DF0; }
 .drop-valid { -fx-border-color: #629D7A; -fx-border-style: segments(5,3); }
 .drop-occupied { -fx-background-color: #FBE0E0; -fx-border-color: #F6A5A5; }
-.creature-row { -fx-background-color: -tint; -fx-padding: 6 8; -fx-alignment: center-left; }
+.creature-row { -fx-background-color: -tint; -fx-padding: 4 10; -fx-alignment: center; }
 .selected-row { -fx-border-color: #629D7A; -fx-border-width: 2; }
 .swatch { -fx-min-width: 25; -fx-max-width: 25; -fx-min-height: 25; -fx-max-height: 25; -fx-padding: 0; -fx-background-radius: 20; -fx-border-radius: 20; -fx-border-color: #7A8E78; }
 .resident-slot { -fx-background-color: -tint; -fx-background-radius: 12; -fx-border-color: -line; -fx-border-width: 1.5; -fx-border-radius: 12; -fx-border-style: segments(5,3); -fx-padding: 8; }

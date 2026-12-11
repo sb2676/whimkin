@@ -70,7 +70,7 @@ class GuiFlowTest {
             Creature friend=creatures.stream().filter(c->c.name().equals("Friend 0")).findFirst().orElseThrow();
             action(()->controller.move(friend.id(),new Position(0,2)));
             assertEquals(new Position(0,0),fx(()->controller.vm.creature(friend.id()).position()));
-            assertTrue(fx(()->messages.stream().anyMatch(s->s.toLowerCase().contains("occupied"))));pass("Occupied destination rejected; saved position stays unchanged");
+            assertTrue(fx(()->messages.stream().anyMatch(s->s.contains("is occupied. Select the cottage and use Assign resident in the Inspector."))));pass("Occupied destination rejected; saved position stays unchanged");
             fx(()->{controller.vm.selection.set(friend.id());return null;});
             action(()->Event.fireEvent(view.lookup("#meadow-grid"),new KeyEvent(KeyEvent.KEY_PRESSED,"","",KeyCode.DOWN,false,false,true,false)));
             assertEquals(new Position(0,1),fx(()->controller.vm.creature(friend.id()).position()));pass("Alt+Down routes through the same move service");

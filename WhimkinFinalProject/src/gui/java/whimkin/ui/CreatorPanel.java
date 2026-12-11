@@ -13,6 +13,8 @@ final class CreatorPanel extends VBox {
     private final VBox list=new VBox(6);
     CreatorPanel(EditorController controller) {
         super(12); this.controller=controller; vm=controller.vm; getStyleClass().add("rail-content");
+        list.setAlignment(Pos.TOP_CENTER);
+        list.setFillWidth(false);
         Label title=Theme.label("Make a Whimkin","panel-title");
         DragSupport.source(form.preview,vm,()->"new-creature");
         Button place=Theme.button("Place on tile…",()->placeDialog(false));
@@ -49,9 +51,22 @@ final class CreatorPanel extends VBox {
         for(Creature c:vm.state().creatures()) {
             if(!vm.matches.get().contains(c.id()))continue;
             House home=vm.home(c.id());
-            StackPane avatar=new StackPane(new CreatureNode(c.appearance(),c.spiritType(),28)); avatar.setMinSize(32,32); avatar.setPrefSize(32,32);
-            Button row=new Button(); row.setGraphic(new HBox(8,avatar,new VBox(2,new Label(c.name()),Theme.label(Theme.emblem(c.spiritType())+" "+Theme.typeName(c.spiritType())+" · "+(home==null?"no home":home.name()),"muted"))));
-            row.setMaxWidth(Double.MAX_VALUE); row.getStyleClass().add("creature-row");
+            CreatureNode portrait = new CreatureNode(c.appearance(), c.spiritType(), 28);
+            portrait.setTranslateX(0);
+            portrait.setTranslateY(0);
+            StackPane avatar = new StackPane(portrait);
+            avatar.setMinSize(32, 32);
+            avatar.setPrefSize(32, 32);
+
+            Label detail = Theme.label(Theme.emblem(c.spiritType()) + " " + Theme.typeName(c.spiritType())
+                    + " · " + (home == null ? "no home" : home.name()), "muted");
+            VBox labels = new VBox(1, new Label(c.name()), detail);
+            labels.setMinWidth(0);
+            HBox content = new HBox(8, avatar, labels);
+            content.setAlignment(Pos.CENTER);
+            Button row = new Button();
+            row.setGraphic(content);
+            row.getStyleClass().add("creature-row");
             if(c.id().equals(vm.selection.get()))row.getStyleClass().add("selected-row");
             row.setAccessibleText(c.name()+", "+Theme.typeName(c.spiritType())+", "+(home==null?"no home":home.name()));
             row.setOnAction(e->vm.selection.set(c.id())); DragSupport.source(row,vm,()->"creature:"+c.id().toHexString()); list.getChildren().add(row);

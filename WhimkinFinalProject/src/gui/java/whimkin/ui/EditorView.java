@@ -25,7 +25,9 @@ final class EditorView extends BorderPane {
         CreatorPanel creator=new CreatorPanel(controller);grid=new GridView(controller,creator);
         InspectorPanel inspector=new InspectorPanel(controller);UnderTheHoodPanel hood=new UnderTheHoodPanel(controller);
         name.getStyleClass().add("grove-name");name.setOnAction(e->EditorDialogs.rename(getScene().getWindow(),"Rename grove",vm.state().grove().name(),n->controller.renameGrove(vm.groveId(),n)));
-        undo=Theme.button("Undo house placement",controller::undo);undo.setAccessibleText("Undo last eligible house placement. Control Z.");
+        undo=Theme.button("Undo Last Placement",controller::undo);
+        undo.setAccessibleText("Undo last cottage placement. Control Z.");
+        undo.setTooltip(new Tooltip("Remove the most recently placed cottage if it is empty and still at its placement tile."));
         ProgressIndicator spinner=new ProgressIndicator();spinner.setPrefSize(22,22);spinner.visibleProperty().bind(vm.busy);spinner.managedProperty().bind(spinner.visibleProperty());
         Button back=Theme.button("‹ Groves",controller::hall);back.disableProperty().bind(vm.busy);
         size.setId("grove-size");
@@ -39,8 +41,8 @@ final class EditorView extends BorderPane {
         unassigned.setOnAction(e->controller.filter(search.getText(),type.getValue(),unassigned.isSelected()));
         HBox filters=new HBox(12,search,type,unassigned,Theme.spacer(),Theme.button("Refresh",controller::refresh),Theme.button("Keyboard help",this::help));filters.setAlignment(Pos.CENTER_LEFT);filters.disableProperty().bind(vm.busy);
         banner.getStyleClass().add("recovery-banner");banner.setAlignment(Pos.CENTER_LEFT);
-        Button recover=Theme.button("Recover now",()->controller.recover(vm.groveId()),"primary");recover.disableProperty().bind(vm.busy);
-        banner.getChildren().addAll(Theme.label("! This grove is read-only until Redis is rebuilt.","muted"),Theme.spacer(),recover);
+        Button recover=Theme.button("Rebuild Redis Grid",()->controller.recover(vm.groveId()),"primary");recover.disableProperty().bind(vm.busy);
+        banner.getChildren().addAll(Theme.label("! This grove is read-only. Rebuild the Redis grid from saved grove data to resume editing.","muted"),Theme.spacer(),recover);
         VBox header=new VBox(12,top,filters,banner);header.getStyleClass().add("editor-header");setTop(header);
         ScrollPane left=new ScrollPane(creator);left.setFitToWidth(true);left.setPrefWidth(300);left.setMinWidth(300);left.setMaxWidth(300);left.getStyleClass().add("left-rail");
         ScrollPane inspectScroll=new ScrollPane(inspector);inspectScroll.setFitToWidth(true);inspectScroll.setMinHeight(90);VBox.setVgrow(inspectScroll,Priority.ALWAYS);
@@ -60,19 +62,14 @@ final class EditorView extends BorderPane {
     }
     void reject() {grid.reject();Theme.shake(lookup(".inspector-content"));}
     private void update() {
+        undo.setDisable(!vm.undoEnabled());
         var snapshot=vm.snapshot.get();if(snapshot==null)return;name.setText(snapshot.state().grove().name()+" ✎");
         size.setText(snapshot.state().grove().width()+" × "+snapshot.state().grove().height());
         name.setDisable(!vm.writable());status.setText(snapshot.recovering()?"! RECOVERING":"✓ READY");
         status.getStyleClass().setAll(snapshot.recovering()?"chip-warn":"chip-ok");
-        banner.setVisible(snapshot.recovering());banner.setManaged(snapshot.recovering());undo.setDisable(!vm.undoEnabled());
-        String text="Only the latest house placement can be undone.";
-        if(snapshot.undo().isPresent()){
-            var e=snapshot.undo().get();House h=vm.house(e.houseId());text=(h==null?"Removed house":h.name())+" at "+EditorViewModel.tile(e.position())+
-                    (h!=null&&!h.residentIds().isEmpty()?" · unassign residents first":"");
-        }
-        undo.setTooltip(new Tooltip(text));
+        banner.setVisible(snapshot.recovering());banner.setManaged(snapshot.recovering());
     }
     private void help() {
-        EditorDialogs.text(getScene().getWindow(),"Keyboard & meadow guide","Tab: move between controls\nGrid arrows: move the tile cursor\nEnter in grid: select the object\nAlt + arrows in grid: move selected object\nDelete: remove selected object (confirmation)\nEscape: clear selection or cancel a drag\nCtrl + Z: undo house placement when enabled (outside text fields)\nCtrl + wheel / zoom slider: zoom\nScrollbars / drag background: pan\n\nUse Place on tile / Place house on tile to create without dragging.\nSelect a house, choose a Whimkin, then Assign resident.\nA creature dropped on a house tile is a collision. Use the resident slots instead.\nSearch is a literal, case-sensitive prefix answered by MongoDB.");
+        EditorDialogs.text(getScene().getWindow(),"Keyboard & meadow guide","Tab: move between controls\nGrid arrows: move the tile cursor\nEnter in grid: select the object\nAlt + arrows in grid: move selected object\nDelete: remove selected object (confirmation)\nEscape: clear selection or cancel a drag\nCtrl + Z: Undo Last Placement when enabled (outside text fields)\nCtrl + wheel / zoom slider: zoom\nScrollbars / drag background: pan\n\nUse Place on tile / Place house on tile to create without dragging.\nSelect a house, choose a Whimkin, then Assign resident.\nA creature dropped on a house tile is a collision. Use the resident slots instead.\nSearch is a literal, case-sensitive prefix answered by MongoDB.");
     }
 }
