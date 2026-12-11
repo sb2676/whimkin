@@ -90,7 +90,9 @@ class GuiFlowTest {
             fx(()->{((TextField)view.lookup("#search-prefix")).setText("Friend edited");return null;});
             waitFor(()->!controller.vm.busy.get()&&controller.vm.prefix.equals("Friend edited")&&controller.vm.matches.get().size()==1);
             assertEquals(Set.of(friend.id()),fx(()->controller.vm.matches.get()));pass("Search input reaches the MongoDB prefix query and filters the list");
-            action(()->controller.filter("",null,false));fx(()->{controller.vm.selection.set(null);return null;});
+            fx(()->{((TextField)view.lookup("#search-prefix")).clear();return null;});
+            waitFor(()->!controller.vm.busy.get()&&controller.vm.prefix.isEmpty()&&controller.vm.matches.get().size()==3);
+            fx(()->{controller.vm.selection.set(null);return null;});
             screenshot("editor-ready");
             action(controller::simulateLoss);
             assertTrue(fx(()->controller.vm.snapshot.get().recovering()));assertFalse(fx(()->controller.vm.writable()));
@@ -105,6 +107,12 @@ class GuiFlowTest {
             ObjectId grove=fx(()->controller.vm.groveId());
             action(controller::hall);action(()->controller.deleteGrove(grove));
             assertFalse(fx(()->controller.vm.cards.stream().anyMatch(c->c.state().grove().id().equals(grove))));pass("Only the grove created by this test is deleted");
+            action(()->controller.createGrove("Large GUI verification",50,50));
+            assertEquals("50 × 50",fx(()->((Label)view.lookup("#grove-size")).getText()));
+            assertEquals(2500,fx(()->((javafx.scene.layout.GridPane)view.lookup("#meadow-grid")).getChildren().size()));
+            assertTrue(fx(()->view.lookup("#meadow-grid").getBoundsInLocal().getWidth()>1000));
+            pass("Reused editor updates dimensions and a 50x50 grove exposes a scrollable 2500-tile grid");
+            ObjectId large=fx(()->controller.vm.groveId());action(controller::hall);action(()->controller.deleteGrove(large));
         } finally {
             Files.createDirectories(Path.of("target/gui-evidence"));Files.write(Path.of("target/gui-evidence/workflow.txt"),evidence);
             fx(()->{if(controller!=null)controller.close();if(stage!=null)stage.close();return null;});Platform.exit();

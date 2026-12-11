@@ -1,0 +1,12 @@
+Verified 2026-12-11 with JDK 25 and the gui Maven profile.
+
+mvn -B -Pgui javafx:run -Djavafx.args=--check-runtime
+JavaFX runtime ready; backend=whimkin-backend; callbackOnFx=true
+BUILD SUCCESS
+
+mvn -B -Pgui javafx:run
+Grove Hall and editor launch successfully against isolated MongoDB / Redis.
+Window close returns BUILD SUCCESS and releases the clients through queued cleanup.
+
+java --enable-native-access=ALL-UNNAMED -cp "target/whimkin-0.1.0-SNAPSHOT.jar;target/dependency/*" whimkin.ui.WhimkinLauncher
+Packaged GUI opens the saved test groves; expected JavaFX unnamed-module warning appears.

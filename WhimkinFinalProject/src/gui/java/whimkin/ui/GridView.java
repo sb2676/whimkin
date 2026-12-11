@@ -38,7 +38,7 @@ final class GridView extends BorderPane {
         zoom.setOnMousePressed(e->manualZoom=true); zoom.setOnKeyPressed(e->manualZoom=true);
         scroll.viewportBoundsProperty().addListener((o,a,b)->{if(!manualZoom)fit();});
         scroll.addEventFilter(ScrollEvent.SCROLL,e->{if(e.isControlDown()){manualZoom=true;zoom.setValue(zoom.getValue()+Math.signum(e.getDeltaY())*4);e.consume();}});
-        vm.snapshot.addListener((o,a,b)->{render();if(!manualZoom)fit();if(a!=null&&b!=null&&a.state().grove().id().equals(b.state().grove().id()))animateChanges(a.state(),b.state());}); vm.matches.addListener((o,a,b)->render());
+        vm.snapshot.addListener((o,a,b)->{if(a!=null&&b!=null&&!a.state().grove().id().equals(b.state().grove().id()))manualZoom=false;render();if(!manualZoom)fit();if(a!=null&&b!=null&&a.state().grove().id().equals(b.state().grove().id()))animateChanges(a.state(),b.state());}); vm.matches.addListener((o,a,b)->render());
         vm.selection.addListener((o,a,b)->{render();if(b!=null){Position p=vm.position(b);if(p!=null){cursor=p;Node tile=tiles.get(p);Theme.pulse(tile);reveal(p);}}});
         grid.setOnKeyPressed(this::key);render();
     }

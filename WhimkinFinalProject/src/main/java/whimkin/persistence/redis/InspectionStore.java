@@ -3,7 +3,7 @@ package whimkin.persistence.redis;
 import org.bson.types.ObjectId;
 import whimkin.dto.RedisInspection;
 
-/** Read-only access to the actual Redis keys, separate from cached application state. */
+/** Raw Redis inspection plus the explicitly invoked, grove-scoped grid-loss demo. */
 public interface InspectionStore {
     RedisInspection inspect(ObjectId groveId);
 

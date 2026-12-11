@@ -8,3 +8,4 @@
 [PASS] Scoped Redis loss shows read-only state while MongoDB objects remain visible
 [PASS] Queries work while blocked; recovery reconstructs exact Redis owners and restores editing
 [PASS] Only the grove created by this test is deleted
+[PASS] Reused editor updates dimensions and a 50x50 grove exposes a scrollable 2500-tile grid

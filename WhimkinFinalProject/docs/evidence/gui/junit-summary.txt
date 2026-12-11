@@ -22,3 +22,4 @@ whimkin.ui.GuiFlowTest: tests=1, failures=0, errors=0, skipped=0
 
 TOTAL: tests=74, failures=0, errors=0, skipped=0
 Separate clean headless build: 70 discovered, 68 executed, 2 opt-in scenarios skipped; zero failures/errors.
+Final GUI rerun after dimension/50x50 checks: mvn -B -Pgui verify; 74 tests, zero failures/errors/skips.

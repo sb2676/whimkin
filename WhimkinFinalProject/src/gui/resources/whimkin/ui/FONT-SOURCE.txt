@@ -1,0 +1,8 @@
+Nunito Regular and Bold
+Source: Google Fonts, https://fonts.google.com/specimen/Nunito
+Upstream license: https://github.com/google/fonts/blob/main/ofl/nunito/OFL.txt
+Bundled license: OFL-Nunito.txt
+
+Static TrueType fonts retrieved 2026-12-11 from Google Fonts' CSS endpoint.
+Regular: https://fonts.gstatic.com/s/nunito/v32/XRXI3I6Li01BKofiOc5wtlZ2di8HDLshRTM.ttf
+Bold: https://fonts.gstatic.com/s/nunito/v32/XRXI3I6Li01BKofiOc5wtlZ2di8HDFwmRTM.ttf

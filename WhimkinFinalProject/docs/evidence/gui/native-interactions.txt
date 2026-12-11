@@ -12,5 +12,9 @@ Isolated Redis: localhost:6380 database 0
 [PASS] Drag Sprout onto Cottage 1's occupied tile: service reports 'Tile (4, 3) is occupied.'; operation log records rejection; MongoDB still has Sprout at (5,3).
 [PASS] Under the Hood compares nine actual grid fields to five creatures plus four houses and reports exact ownership agreement.
 [PASS] Close the window: Maven GUI process exits cleanly.
+[PASS] Launch the packaged JAR with its external runtime dependencies; saved native-test changes appear in the Hall.
+[PASS] Repeating sample load shows the actual service rejection in a visible toast without replacing existing data.
+[PASS] The initial window respects the desktop work area; its title bar stays on screen.
+[PASS] An intentionally unreachable local MongoDB connection shows the service message in the startup failure card with Retry and Quit.
 
 These are native input checks, separate from GuiFlowTest's form/controller/keyboard workflow.

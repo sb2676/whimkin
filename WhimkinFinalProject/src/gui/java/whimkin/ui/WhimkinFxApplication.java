@@ -10,6 +10,7 @@ import javafx.geometry.*;
 import javafx.animation.*;
 import javafx.util.Duration;
 import javafx.stage.Stage;
+import javafx.stage.Screen;
 
 /** One-window JavaFX editor over the existing headless services. */
 public final class WhimkinFxApplication extends Application {
@@ -38,7 +39,9 @@ public final class WhimkinFxApplication extends Application {
         }
         stage.setTitle("Whimkin · your little meadow");
         stage.setMinWidth(1280); stage.setMinHeight(760);
-        Scene scene = new Scene(root, 1440, 900); Theme.install(scene); stage.setScene(scene);
+        var available=Screen.getPrimary().getVisualBounds();
+        Scene scene = new Scene(root, Math.min(1440,available.getWidth()-16), Math.min(900,available.getHeight()-48));
+        Theme.install(scene); stage.setScene(scene);
         toast.setMaxWidth(620); toast.setMaxHeight(Region.USE_PREF_SIZE); toast.setVisible(false);
         toast.managedProperty().bind(toast.visibleProperty()); toast.setMouseTransparent(true);
         StackPane.setAlignment(toast, Pos.TOP_CENTER); StackPane.setMargin(toast,new Insets(16));
@@ -53,6 +56,8 @@ public final class WhimkinFxApplication extends Application {
         controller.vm.startupError.addListener((o,a,b) -> { if (!controller.vm.connected.get()) showScreen(); });
         showScreen();
         stage.show();
+        stage.setX(available.getMinX()+Math.max(0,(available.getWidth()-stage.getWidth())/2));
+        stage.setY(available.getMinY()+Math.max(0,(available.getHeight()-stage.getHeight())/2));
         polling.setCycleCount(Animation.INDEFINITE); polling.play(); controller.connect();
     }
 

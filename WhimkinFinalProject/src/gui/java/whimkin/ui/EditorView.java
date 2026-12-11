@@ -12,6 +12,7 @@ final class EditorView extends BorderPane {
     private final EditorController controller;
     private final EditorViewModel vm;
     private final Label status=new Label();
+    private final Label size=Theme.label("","chip");
     private final Button name=new Button(),undo;
     private final HBox banner=new HBox(12);
     private final TextField search=new TextField();
@@ -27,7 +28,7 @@ final class EditorView extends BorderPane {
         undo=Theme.button("Undo house placement",controller::undo);undo.setAccessibleText("Undo last eligible house placement. Control Z.");
         ProgressIndicator spinner=new ProgressIndicator();spinner.setPrefSize(22,22);spinner.visibleProperty().bind(vm.busy);spinner.managedProperty().bind(spinner.visibleProperty());
         Button back=Theme.button("‹ Groves",controller::hall);back.disableProperty().bind(vm.busy);
-        Label size=Theme.label(vm.state().grove().width()+" × "+vm.state().grove().height(),"chip");
+        size.setId("grove-size");
         HBox top=new HBox(12,back,name,size,status,Theme.spacer(),spinner,undo);top.setAlignment(Pos.CENTER_LEFT);
         search.setId("search-prefix");search.setPromptText("Search name prefix…");search.setPrefWidth(200);search.setAccessibleText("Search literal case-sensitive name prefix");
         type.getItems().add(null);type.getItems().addAll(SpiritType.values());type.setPromptText("All spirits");type.setAccessibleText("Filter spirit type");
@@ -60,6 +61,7 @@ final class EditorView extends BorderPane {
     void reject() {grid.reject();Theme.shake(lookup(".inspector-content"));}
     private void update() {
         var snapshot=vm.snapshot.get();if(snapshot==null)return;name.setText(snapshot.state().grove().name()+" ✎");
+        size.setText(snapshot.state().grove().width()+" × "+snapshot.state().grove().height());
         name.setDisable(!vm.writable());status.setText(snapshot.recovering()?"! RECOVERING":"✓ READY");
         status.getStyleClass().setAll(snapshot.recovering()?"chip-warn":"chip-ok");
         banner.setVisible(snapshot.recovering());banner.setManaged(snapshot.recovering());undo.setDisable(!vm.undoEnabled());

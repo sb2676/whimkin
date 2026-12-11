@@ -29,7 +29,14 @@ Both version commands must report Java 25. Setting only `Path` is insufficient i
 
 ## 3. Start the databases
 
-For the normal application, use the default configuration:
+If you previously set test configuration in this PowerShell terminal, clear it first:
+
+```powershell
+Remove-Item Env:MONGODB_URI, Env:MONGODB_DATABASE, Env:REDIS_URI, Env:CACHE_TTL_SECONDS -ErrorAction SilentlyContinue
+Remove-Item Env:MONGODB_PORT, Env:REDIS_PORT, Env:WHIMKIN_LIVE_TESTS, Env:WHIMKIN_GUI_LIVE_TESTS -ErrorAction SilentlyContinue
+```
+
+Then start the normal application databases with the default ports:
 
 ```powershell
 docker compose up -d --wait
@@ -45,14 +52,7 @@ Both services should be healthy. The normal application defaults are:
 | `REDIS_URI` | `redis://localhost:6379/0` |
 | `CACHE_TTL_SECONDS` | `30` |
 
-If you previously set test configuration in this PowerShell terminal, clear it before launching the normal application:
-
-```powershell
-Remove-Item Env:MONGODB_URI, Env:MONGODB_DATABASE, Env:REDIS_URI, Env:CACHE_TTL_SECONDS -ErrorAction SilentlyContinue
-Remove-Item Env:MONGODB_PORT, Env:REDIS_PORT, Env:WHIMKIN_LIVE_TESTS, Env:WHIMKIN_GUI_LIVE_TESTS -ErrorAction SilentlyContinue
-```
-
-Clear port overrides **before** running Compose if using the default ports. If you have existing standalone servers, skip Compose and set the matching URIs. If you prefer to experiment without using your regular data, use the isolated setup in section 7 instead.
+If you have existing standalone servers, skip Compose and set the matching URIs. If you prefer to experiment without using your regular data, use the isolated setup in section 7 instead.
 
 ## 4. Build and launch
 
