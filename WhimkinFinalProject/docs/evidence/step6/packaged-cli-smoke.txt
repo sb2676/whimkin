@@ -1,0 +1,32 @@
+Commands: help, groves, create, select, rename, delete, show,
+creature-add, creature-edit, creature-move, creature-remove,
+house-add, house-edit, house-move, house-remove, assign, unassign, undo, quit
+recover (rebuild selected grove's Redis state)
+seed, stats-all, search, filter, unassigned, stats, occupancy, explain
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+Created grove Fern Grove (6b1ac3b0850667ab1c00dd70).
+Placed Ember (6b1ac3b0850667ab1c00dd71) at (1, 1).
+Collision rejected. Tile (1, 1) is occupied.
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+Commands: help, groves, create, select, rename, delete, show,
+creature-add, creature-edit, creature-move, creature-remove,
+house-add, house-edit, house-move, house-remove, assign, unassign, undo, quit
+recover (rebuild selected grove's Redis state)
+seed, stats-all, search, filter, unassigned, stats, occupancy, explain
+whimkin> Grove[id=000000000000000000001388, name=Fern Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+Grove[id=0000000000000000000013ec, name=Mist Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+Grove[id=000000000000000000001450, name=Ember Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+whimkin> Grove id: Selected Grove[id=000000000000000000001388, name=Fern Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+whimkin> Grove[id=000000000000000000001388, name=Fern Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+Creature[id=00000000000000000000138c, groveId=000000000000000000001388, name=Zephyr, spiritType=AIR, appearance=Appearance[color=#D8D0EA, shape=POLYGON], position=Position[x=3, y=0]]
+Creature[id=00000000000000000000138b, groveId=000000000000000000001388, name=Moss, spiritType=EARTH, appearance=Appearance[color=#6E9855, shape=RECTANGLE], position=Position[x=2, y=0]]
+Creature[id=000000000000000000001389, groveId=000000000000000000001388, name=Ember, spiritType=FIRE, appearance=Appearance[color=#E98456, shape=CIRCLE], position=Position[x=0, y=0]]
+Creature[id=00000000000000000000138a, groveId=000000000000000000001388, name=Ripple, spiritType=WATER, appearance=Appearance[color=#5488C5, shape=ELLIPSE], position=Position[x=1, y=0]]
+House[id=000000000000000000001393, groveId=000000000000000000001388, name=Fern Cottage, position=Position[x=0, y=2], capacity=2, residentIds=[000000000000000000001389, 00000000000000000000138a]]
+House[id=000000000000000000001394, groveId=000000000000000000001388, name=Moss Cottage, position=Position[x=1, y=2], capacity=2, residentIds=[00000000000000000000138b]]
+House[id=000000000000000000001395, groveId=000000000000000000001388, name=Willow Cottage, position=Position[x=2, y=2], capacity=2, residentIds=[]]
+whimkin> 

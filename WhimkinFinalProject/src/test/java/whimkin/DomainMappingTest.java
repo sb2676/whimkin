@@ -1,6 +1,56 @@
 package whimkin;
 
-/** Planned coverage: Model invariants and MongoDB document mapping. */
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import org.bson.types.ObjectId;
+import org.junit.jupiter.api.Test;
+import whimkin.exception.ValidationException;
+import whimkin.model.Appearance;
+import whimkin.model.Grove;
+import whimkin.model.House;
+import whimkin.model.Position;
+import whimkin.model.ShapeKind;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 class DomainMappingTest {
-    // Add tests with the corresponding implementation; no placeholder passes.
+    @Test
+    void undoEntryRequiresHouseAndPosition() {
+        assertThrows(ValidationException.class, () -> new whimkin.dto.UndoEntry(null, new Position(0, 0)));
+        assertThrows(ValidationException.class, () -> new whimkin.dto.UndoEntry(new ObjectId(), null));
+    }
+
+    @Test
+    void trimsNamesAndRejectsInvalidGroveDimensions() {
+        var id = new ObjectId();
+        var now = Instant.now();
+
+        assertEquals("Fern Grove", new Grove(id, "  Fern Grove  ", 1, 50, now).name());
+        assertThrows(ValidationException.class, () -> new Grove(id, " ", 5, 5, now));
+        assertThrows(ValidationException.class, () -> new Grove(id, "Fern Grove", 5, 51, now));
+    }
+
+    @Test
+    void rejectsNegativePositionsAndMalformedColors() {
+        assertThrows(ValidationException.class, () -> new Position(-1, 0));
+        assertThrows(ValidationException.class, () -> new Appearance("red", ShapeKind.CIRCLE));
+        assertEquals("#00ffAB", new Appearance("#00ffAB", ShapeKind.CIRCLE).color());
+    }
+
+    @Test
+    void houseCopiesResidentsAndRejectsDuplicateIds() {
+        var id = new ObjectId();
+        var grove = new ObjectId();
+        var resident = new ObjectId();
+        var tile = new Position(0, 0);
+        var residents = new ArrayList<>(List.of(resident));
+
+        var house = new House(id, grove, "Fern House", tile, 2, residents);
+        residents.add(resident);
+
+        assertEquals(List.of(resident), house.residentIds());
+        assertThrows(ValidationException.class, () -> new House(id, grove, "Fern House", tile, 2, residents));
+    }
 }

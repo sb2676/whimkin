@@ -1,75 +1,120 @@
 package whimkin.persistence.redis;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import org.bson.types.ObjectId;
+import redis.clients.jedis.RedisClient;
+import redis.clients.jedis.params.SetParams;
 import whimkin.dto.UndoEntry;
 import whimkin.model.Position;
 
-/** Placeholder adapter for the three Redis store contracts. */
+/** Redis access through a shared pooled client. */
 public final class JedisStores implements GridStore, UndoStore, CacheStore {
+    private final RedisClient redis;
+
+    public JedisStores(RedisClient redis) {
+        this.redis = redis;
+    }
+
     @Override
     public boolean gridExists(ObjectId groveId) {
-        throw new UnsupportedOperationException("Redis access is not implemented in the skeleton.");
+        return redis.exists(gridKey(groveId));
     }
 
     @Override
     public boolean reserve(ObjectId groveId, Position position, ObjectId objectId) {
-        throw new UnsupportedOperationException("Redis access is not implemented in the skeleton.");
+        return redis.hsetnx(gridKey(groveId), tileField(position), objectId.toHexString()) == 1;
     }
 
     @Override
     public Optional<ObjectId> ownerAt(ObjectId groveId, Position position) {
-        throw new UnsupportedOperationException("Redis access is not implemented in the skeleton.");
+        return Optional.ofNullable(redis.hget(gridKey(groveId), tileField(position))).map(ObjectId::new);
     }
 
     @Override
     public void removeTile(ObjectId groveId, Position position) {
-        throw new UnsupportedOperationException("Redis access is not implemented in the skeleton.");
+        redis.hdel(gridKey(groveId), tileField(position));
     }
 
     @Override
     public Map<Position, ObjectId> readGrid(ObjectId groveId) {
-        throw new UnsupportedOperationException("Redis access is not implemented in the skeleton.");
+        Map<Position, ObjectId> occupancy = new HashMap<>();
+        redis.hgetAll(gridKey(groveId)).forEach((field, id) -> {
+            String[] coordinates = field.split(",", -1);
+            if (coordinates.length != 2) {
+                throw new IllegalStateException("Invalid Redis tile field: " + field);
+            }
+            var tile = new Position(Integer.parseInt(coordinates[0]), Integer.parseInt(coordinates[1]));
+            if (!tileField(tile).equals(field)) {
+                throw new IllegalStateException("Invalid Redis tile field: " + field);
+            }
+            occupancy.put(tile, new ObjectId(id));
+        });
+        return occupancy;
     }
 
     @Override
     public void writeGrid(ObjectId groveId, Map<Position, ObjectId> occupancy) {
-        throw new UnsupportedOperationException("Redis access is not implemented in the skeleton.");
+        if (!occupancy.isEmpty()) {
+            Map<String, String> fields = new HashMap<>();
+            occupancy.forEach((tile, id) -> fields.put(tileField(tile), id.toHexString()));
+            redis.hset(gridKey(groveId), fields);
+        }
     }
 
     @Override
     public void clearGrid(ObjectId groveId) {
-        throw new UnsupportedOperationException("Redis access is not implemented in the skeleton.");
+        redis.del(gridKey(groveId));
     }
 
     @Override
     public Optional<UndoEntry> peekUndo(ObjectId groveId) {
-        throw new UnsupportedOperationException("Redis access is not implemented in the skeleton.");
+        return Optional.ofNullable(redis.get("undo:" + groveId.toHexString())).map(json -> {
+            try {
+                var entry = org.bson.Document.parse(json);
+                return new UndoEntry(new ObjectId(entry.getString("houseId")),
+                        new Position(entry.getInteger("x"), entry.getInteger("y")));
+            } catch (RuntimeException cause) {
+                throw new IllegalArgumentException("Malformed undo entry.", cause);
+            }
+        });
     }
 
     @Override
     public void replaceUndo(ObjectId groveId, UndoEntry entry) {
-        throw new UnsupportedOperationException("Redis access is not implemented in the skeleton.");
+        var document = new org.bson.Document("houseId", entry.houseId().toHexString())
+                .append("x", entry.position().x()).append("y", entry.position().y());
+        redis.set("undo:" + groveId.toHexString(), document.toJson());
     }
 
     @Override
     public void clearUndo(ObjectId groveId) {
-        throw new UnsupportedOperationException("Redis access is not implemented in the skeleton.");
+        redis.del("undo:" + groveId.toHexString());
     }
 
     @Override
     public Optional<String> readState(ObjectId groveId) {
-        throw new UnsupportedOperationException("Redis access is not implemented in the skeleton.");
+        return Optional.ofNullable(redis.get("village:" + groveId.toHexString() + ":state"));
     }
 
     @Override
     public void writeState(ObjectId groveId, String json, int ttlSeconds) {
-        throw new UnsupportedOperationException("Redis access is not implemented in the skeleton.");
+        if (ttlSeconds < 1) throw new IllegalArgumentException("Cache TTL must be positive.");
+        redis.set("village:" + groveId.toHexString() + ":state", json,
+                SetParams.setParams().ex(ttlSeconds));
     }
 
     @Override
     public void invalidateState(ObjectId groveId) {
-        throw new UnsupportedOperationException("Redis access is not implemented in the skeleton.");
+        redis.del("village:" + groveId.toHexString() + ":state");
+    }
+
+    private static String gridKey(ObjectId groveId) {
+        return "grid:" + groveId.toHexString();
+    }
+
+    private static String tileField(Position position) {
+        return position.x() + "," + position.y();
     }
 }

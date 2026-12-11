@@ -1,0 +1,585 @@
+Full CLI verification: 2026-12-10T15:23:24.211636500Z
+Database: whimkin_step6_test_cli_test
+MongoDB: 8.0.40
+redis_version:7.4.12
+
+[New CLI JVM]
+[Output]
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+Commands: help, groves, create, select, rename, delete, show,
+creature-add, creature-edit, creature-move, creature-remove,
+house-add, house-edit, house-move, house-remove, assign, unassign, undo, quit
+recover (rebuild selected grove's Redis state)
+seed, stats-all, search, filter, unassigned, stats, occupancy, explain
+whimkin> 
+
+[Input]
+help
+[Output]
+Commands: help, groves, create, select, rename, delete, show,
+creature-add, creature-edit, creature-move, creature-remove,
+house-add, house-edit, house-move, house-remove, assign, unassign, undo, quit
+recover (rebuild selected grove's Redis state)
+seed, stats-all, search, filter, unassigned, stats, occupancy, explain
+whimkin> 
+
+[Input]
+show
+[Output]
+Create or select a grove first.
+whimkin> 
+
+[Input]
+seed
+[Output]
+Grove[id=000000000000000000001388, name=Fern Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+Grove[id=0000000000000000000013ec, name=Mist Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+Grove[id=000000000000000000001450, name=Ember Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+whimkin> 
+
+[Input]
+seed
+[Output]
+Seed ids already exist. No seed data was written; existing data is unchanged.
+whimkin> 
+
+[Input]
+groves
+[Output]
+Grove[id=000000000000000000001450, name=Ember Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+Grove[id=000000000000000000001388, name=Fern Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+Grove[id=0000000000000000000013ec, name=Mist Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+whimkin> 
+
+[Input]
+select
+000000000000000000001388
+[Output]
+Grove id: Selected Grove[id=000000000000000000001388, name=Fern Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+whimkin> 
+[PASS] Seed persisted: 3 groves, 12 creatures, 9 houses; seven exact tile owners per grove.
+
+[Input]
+house-add
+Collision
+0
+0
+[Output]
+Name: X: Y: Tile (0, 0) is occupied.
+whimkin> 
+
+[Input]
+assign
+000000000000000000001393
+00000000000000000000138c
+[Output]
+House id: Creature id: House already has two residents.
+whimkin> 
+
+[Input]
+assign
+000000000000000000001395
+000000000000000000001389
+[Output]
+House id: Creature id: Creature already has a house. Unassign it first.
+whimkin> 
+
+[Input]
+assign
+000000000000000000001395
+0000000000000000000013f0
+[Output]
+House id: Creature id: Creature does not exist in this grove.
+whimkin> 
+[PASS] Collision, capacity, duplicate assignment, and cross-grove assignment rejected without writes.
+
+[Input]
+show
+[Output]
+Grove[id=000000000000000000001388, name=Fern Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+Creature[id=00000000000000000000138c, groveId=000000000000000000001388, name=Zephyr, spiritType=AIR, appearance=Appearance[color=#D8D0EA, shape=POLYGON], position=Position[x=3, y=0]]
+Creature[id=00000000000000000000138b, groveId=000000000000000000001388, name=Moss, spiritType=EARTH, appearance=Appearance[color=#6E9855, shape=RECTANGLE], position=Position[x=2, y=0]]
+Creature[id=000000000000000000001389, groveId=000000000000000000001388, name=Ember, spiritType=FIRE, appearance=Appearance[color=#E98456, shape=CIRCLE], position=Position[x=0, y=0]]
+Creature[id=00000000000000000000138a, groveId=000000000000000000001388, name=Ripple, spiritType=WATER, appearance=Appearance[color=#5488C5, shape=ELLIPSE], position=Position[x=1, y=0]]
+House[id=000000000000000000001393, groveId=000000000000000000001388, name=Fern Cottage, position=Position[x=0, y=2], capacity=2, residentIds=[000000000000000000001389, 00000000000000000000138a]]
+House[id=000000000000000000001394, groveId=000000000000000000001388, name=Moss Cottage, position=Position[x=1, y=2], capacity=2, residentIds=[00000000000000000000138b]]
+House[id=000000000000000000001395, groveId=000000000000000000001388, name=Willow Cottage, position=Position[x=2, y=2], capacity=2, residentIds=[]]
+whimkin> 
+
+[Input]
+creature-edit
+00000000000000000000138c
+Zephyr Updated
+AIR
+#D8D0EA
+POLYGON
+[Output]
+Creature id: Name: Spirit type (FIRE/WATER/EARTH/AIR): Color (#RRGGBB): Shape (CIRCLE/ELLIPSE/RECTANGLE/POLYGON): Creature[id=00000000000000000000138c, groveId=000000000000000000001388, name=Zephyr Updated, spiritType=AIR, appearance=Appearance[color=#D8D0EA, shape=POLYGON], position=Position[x=3, y=0]]
+whimkin> 
+
+[Input]
+show
+[Output]
+Grove[id=000000000000000000001388, name=Fern Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+Creature[id=00000000000000000000138c, groveId=000000000000000000001388, name=Zephyr Updated, spiritType=AIR, appearance=Appearance[color=#D8D0EA, shape=POLYGON], position=Position[x=3, y=0]]
+Creature[id=00000000000000000000138b, groveId=000000000000000000001388, name=Moss, spiritType=EARTH, appearance=Appearance[color=#6E9855, shape=RECTANGLE], position=Position[x=2, y=0]]
+Creature[id=000000000000000000001389, groveId=000000000000000000001388, name=Ember, spiritType=FIRE, appearance=Appearance[color=#E98456, shape=CIRCLE], position=Position[x=0, y=0]]
+Creature[id=00000000000000000000138a, groveId=000000000000000000001388, name=Ripple, spiritType=WATER, appearance=Appearance[color=#5488C5, shape=ELLIPSE], position=Position[x=1, y=0]]
+House[id=000000000000000000001393, groveId=000000000000000000001388, name=Fern Cottage, position=Position[x=0, y=2], capacity=2, residentIds=[000000000000000000001389, 00000000000000000000138a]]
+House[id=000000000000000000001394, groveId=000000000000000000001388, name=Moss Cottage, position=Position[x=1, y=2], capacity=2, residentIds=[00000000000000000000138b]]
+House[id=000000000000000000001395, groveId=000000000000000000001388, name=Willow Cottage, position=Position[x=2, y=2], capacity=2, residentIds=[]]
+whimkin> 
+
+[Input]
+show
+[Output]
+Grove[id=000000000000000000001388, name=Fern Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+Creature[id=00000000000000000000138c, groveId=000000000000000000001388, name=Zephyr Updated, spiritType=AIR, appearance=Appearance[color=#D8D0EA, shape=POLYGON], position=Position[x=3, y=0]]
+Creature[id=00000000000000000000138b, groveId=000000000000000000001388, name=Moss, spiritType=EARTH, appearance=Appearance[color=#6E9855, shape=RECTANGLE], position=Position[x=2, y=0]]
+Creature[id=000000000000000000001389, groveId=000000000000000000001388, name=Ember, spiritType=FIRE, appearance=Appearance[color=#E98456, shape=CIRCLE], position=Position[x=0, y=0]]
+Creature[id=00000000000000000000138a, groveId=000000000000000000001388, name=Ripple, spiritType=WATER, appearance=Appearance[color=#5488C5, shape=ELLIPSE], position=Position[x=1, y=0]]
+House[id=000000000000000000001393, groveId=000000000000000000001388, name=Fern Cottage, position=Position[x=0, y=2], capacity=2, residentIds=[000000000000000000001389, 00000000000000000000138a]]
+House[id=000000000000000000001394, groveId=000000000000000000001388, name=Moss Cottage, position=Position[x=1, y=2], capacity=2, residentIds=[00000000000000000000138b]]
+House[id=000000000000000000001395, groveId=000000000000000000001388, name=Willow Cottage, position=Position[x=2, y=2], capacity=2, residentIds=[]]
+whimkin> 
+[PASS] Cache default TTL verified (30s remaining); writes invalidate, show refreshes, accelerated Redis expiry refreshes.
+
+[Input]
+creature-move
+00000000000000000000138c
+4
+0
+[Output]
+Creature id: X: Y: Creature[id=00000000000000000000138c, groveId=000000000000000000001388, name=Zephyr Updated, spiritType=AIR, appearance=Appearance[color=#D8D0EA, shape=POLYGON], position=Position[x=4, y=0]]
+whimkin> 
+
+[Input]
+house-edit
+000000000000000000001394
+Moss Home
+[Output]
+House id: Name: House[id=000000000000000000001394, groveId=000000000000000000001388, name=Moss Home, position=Position[x=1, y=2], capacity=2, residentIds=[00000000000000000000138b]]
+whimkin> 
+
+[Input]
+house-move
+000000000000000000001394
+3
+2
+[Output]
+House id: X: Y: House[id=000000000000000000001394, groveId=000000000000000000001388, name=Moss Home, position=Position[x=3, y=2], capacity=2, residentIds=[00000000000000000000138b]]
+whimkin> 
+
+[Input]
+rename
+Fern Demo
+[Output]
+Name: Grove[id=000000000000000000001388, name=Fern Demo, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+whimkin> 
+[PASS] Creature/house edits and moves persisted; old reservations released and resident creature kept its own tile.
+
+[Input]
+house-add
+Undo Cottage
+4
+2
+[Output]
+Name: X: Y: House[id=6b1ac3ef2b63a9442553c877, groveId=000000000000000000001388, name=Undo Cottage, position=Position[x=4, y=2], capacity=2, residentIds=[]]
+whimkin> 
+
+[Input]
+assign
+6b1ac3ef2b63a9442553c877
+00000000000000000000138c
+[Output]
+House id: Creature id: House[id=6b1ac3ef2b63a9442553c877, groveId=000000000000000000001388, name=Undo Cottage, position=Position[x=4, y=2], capacity=2, residentIds=[00000000000000000000138c]]
+whimkin> 
+
+[Input]
+undo
+[Output]
+Cannot undo a house placement while it has residents.
+whimkin> 
+
+[Input]
+unassign
+6b1ac3ef2b63a9442553c877
+00000000000000000000138c
+[Output]
+House id: Creature id: House[id=6b1ac3ef2b63a9442553c877, groveId=000000000000000000001388, name=Undo Cottage, position=Position[x=4, y=2], capacity=2, residentIds=[]]
+whimkin> 
+
+[Input]
+undo
+[Output]
+Undid placement: House[id=6b1ac3ef2b63a9442553c877, groveId=000000000000000000001388, name=Undo Cottage, position=Position[x=4, y=2], capacity=2, residentIds=[]]
+whimkin> 
+
+[Input]
+undo
+[Output]
+No house placement to undo.
+whimkin> 
+[PASS] Occupied-house undo rejected; empty-house undo removed only its house/tile and consumed one history entry.
+
+[Input]
+house-add
+Stale Cottage
+4
+2
+[Output]
+Name: X: Y: House[id=6b1ac3ef2b63a9442553c878, groveId=000000000000000000001388, name=Stale Cottage, position=Position[x=4, y=2], capacity=2, residentIds=[]]
+whimkin> 
+
+[Input]
+house-move
+6b1ac3ef2b63a9442553c878
+5
+2
+[Output]
+House id: X: Y: House[id=6b1ac3ef2b63a9442553c878, groveId=000000000000000000001388, name=Stale Cottage, position=Position[x=5, y=2], capacity=2, residentIds=[]]
+whimkin> 
+
+[Input]
+undo
+[Output]
+The last placed house was removed or moved.
+whimkin> 
+
+[Input]
+recover
+[Output]
+Recovery completed.
+whimkin> 
+
+[Input]
+house-remove
+6b1ac3ef2b63a9442553c878
+[Output]
+House id: whimkin> 
+
+[Input]
+creature-add
+Temporary
+WATER
+#112233
+CIRCLE
+5
+0
+[Output]
+Name: Spirit type (FIRE/WATER/EARTH/AIR): Color (#RRGGBB): Shape (CIRCLE/ELLIPSE/RECTANGLE/POLYGON): X: Y: Creature[id=6b1ac3ef2b63a9442553c879, groveId=000000000000000000001388, name=Temporary, spiritType=WATER, appearance=Appearance[color=#112233, shape=CIRCLE], position=Position[x=5, y=0]]
+whimkin> 
+
+[Input]
+assign
+000000000000000000001394
+6b1ac3ef2b63a9442553c879
+[Output]
+House id: Creature id: House[id=000000000000000000001394, groveId=000000000000000000001388, name=Moss Home, position=Position[x=3, y=2], capacity=2, residentIds=[00000000000000000000138b, 6b1ac3ef2b63a9442553c879]]
+whimkin> 
+
+[Input]
+creature-remove
+6b1ac3ef2b63a9442553c879
+[Output]
+Creature id: whimkin> 
+
+[Input]
+house-remove
+000000000000000000001394
+[Output]
+House id: whimkin> 
+[PASS] Stale undo cleared by recovery; creature removal cleared references; occupied-house removal preserved creatures.
+
+[Input]
+create
+Disposable Grove
+3
+3
+[Output]
+Name: Width: Height: Selected Grove[id=6b1ac3ef2b63a9442553c87a, name=Disposable Grove, width=3, height=3, createdAt=2026-12-10T15:23:27.506Z]
+whimkin> 
+
+[Input]
+creature-add
+Tiny
+FIRE
+#112233
+CIRCLE
+0
+0
+[Output]
+Name: Spirit type (FIRE/WATER/EARTH/AIR): Color (#RRGGBB): Shape (CIRCLE/ELLIPSE/RECTANGLE/POLYGON): X: Y: Creature[id=6b1ac3ef2b63a9442553c87b, groveId=6b1ac3ef2b63a9442553c87a, name=Tiny, spiritType=FIRE, appearance=Appearance[color=#112233, shape=CIRCLE], position=Position[x=0, y=0]]
+whimkin> 
+
+[Input]
+house-add
+Tiny Home
+1
+0
+[Output]
+Name: X: Y: House[id=6b1ac3ef2b63a9442553c87c, groveId=6b1ac3ef2b63a9442553c87a, name=Tiny Home, position=Position[x=1, y=0], capacity=2, residentIds=[]]
+whimkin> 
+
+[Input]
+assign
+6b1ac3ef2b63a9442553c87c
+6b1ac3ef2b63a9442553c87b
+[Output]
+House id: Creature id: House[id=6b1ac3ef2b63a9442553c87c, groveId=6b1ac3ef2b63a9442553c87a, name=Tiny Home, position=Position[x=1, y=0], capacity=2, residentIds=[6b1ac3ef2b63a9442553c87b]]
+whimkin> 
+
+[Input]
+delete
+[Output]
+whimkin> 
+[PASS] Grove deletion removed children and all three derived Redis keys.
+
+[Input]
+select
+000000000000000000001388
+[Output]
+Grove id: Selected Grove[id=000000000000000000001388, name=Fern Demo, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+whimkin> 
+
+[Input]
+search
+Em
+[Output]
+Name prefix (case-sensitive): Creature[id=000000000000000000001389, groveId=000000000000000000001388, name=Ember, spiritType=FIRE, appearance=Appearance[color=#E98456, shape=CIRCLE], position=Position[x=0, y=0]]
+whimkin> 
+
+[Input]
+filter
+FIRE
+[Output]
+Spirit type (FIRE/WATER/EARTH/AIR): Creature[id=000000000000000000001389, groveId=000000000000000000001388, name=Ember, spiritType=FIRE, appearance=Appearance[color=#E98456, shape=CIRCLE], position=Position[x=0, y=0]]
+whimkin> 
+
+[Input]
+unassigned
+[Output]
+Creature[id=00000000000000000000138b, groveId=000000000000000000001388, name=Moss, spiritType=EARTH, appearance=Appearance[color=#6E9855, shape=RECTANGLE], position=Position[x=2, y=0]]
+Creature[id=00000000000000000000138c, groveId=000000000000000000001388, name=Zephyr Updated, spiritType=AIR, appearance=Appearance[color=#D8D0EA, shape=POLYGON], position=Position[x=4, y=0]]
+whimkin> 
+
+[Input]
+occupancy
+[Output]
+HouseOccupancy[houseId=000000000000000000001393, houseName=Fern Cottage, residentCount=2, capacity=2] vacantCapacity=0
+HouseOccupancy[houseId=000000000000000000001395, houseName=Willow Cottage, residentCount=0, capacity=2] vacantCapacity=2
+whimkin> 
+
+[Input]
+stats
+[Output]
+GroveStatistics[creatureCountsByType={AIR=1, WATER=1, EARTH=1, FIRE=1}, houseCount=2, occupiedCapacity=2, vacantCapacity=2]
+whimkin> 
+
+[Input]
+stats-all
+[Output]
+000000000000000000001450 GroveStatistics[creatureCountsByType={AIR=1, WATER=1, EARTH=1, FIRE=1}, houseCount=3, occupiedCapacity=3, vacantCapacity=3]
+000000000000000000001388 GroveStatistics[creatureCountsByType={AIR=1, WATER=1, EARTH=1, FIRE=1}, houseCount=2, occupiedCapacity=2, vacantCapacity=2]
+0000000000000000000013ec GroveStatistics[creatureCountsByType={AIR=1, WATER=1, EARTH=1, FIRE=1}, houseCount=3, occupiedCapacity=3, vacantCapacity=3]
+whimkin> 
+
+[Input]
+explain
+Em
+FIRE
+[Output]
+Name prefix (case-sensitive): Spirit type (FIRE/WATER/EARTH/AIR): Saved executionStats to C:\Users\bebko\Desktop\Uni\ContemporaryDatabases\whimkin\WhimkinFinalProject\target\query-evidence\000000000000000000001388.json
+whimkin> 
+
+[Input]
+show
+[Output]
+Grove[id=000000000000000000001388, name=Fern Demo, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+Creature[id=00000000000000000000138c, groveId=000000000000000000001388, name=Zephyr Updated, spiritType=AIR, appearance=Appearance[color=#D8D0EA, shape=POLYGON], position=Position[x=4, y=0]]
+Creature[id=00000000000000000000138b, groveId=000000000000000000001388, name=Moss, spiritType=EARTH, appearance=Appearance[color=#6E9855, shape=RECTANGLE], position=Position[x=2, y=0]]
+Creature[id=000000000000000000001389, groveId=000000000000000000001388, name=Ember, spiritType=FIRE, appearance=Appearance[color=#E98456, shape=CIRCLE], position=Position[x=0, y=0]]
+Creature[id=00000000000000000000138a, groveId=000000000000000000001388, name=Ripple, spiritType=WATER, appearance=Appearance[color=#5488C5, shape=ELLIPSE], position=Position[x=1, y=0]]
+House[id=000000000000000000001393, groveId=000000000000000000001388, name=Fern Cottage, position=Position[x=0, y=2], capacity=2, residentIds=[000000000000000000001389, 00000000000000000000138a]]
+House[id=000000000000000000001395, groveId=000000000000000000001388, name=Willow Cottage, position=Position[x=2, y=2], capacity=2, residentIds=[]]
+whimkin> 
+[PASS] All query commands and execution-plan export ran through the CLI.
+[CLI exited 0]
+
+[New CLI JVM]
+[Output]
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+Commands: help, groves, create, select, rename, delete, show,
+creature-add, creature-edit, creature-move, creature-remove,
+house-add, house-edit, house-move, house-remove, assign, unassign, undo, quit
+recover (rebuild selected grove's Redis state)
+seed, stats-all, search, filter, unassigned, stats, occupancy, explain
+whimkin> 
+
+[Input]
+select
+000000000000000000001388
+[Output]
+Grove id: Selected Grove[id=000000000000000000001388, name=Fern Demo, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+whimkin> 
+
+[Input]
+show
+[Output]
+Grove[id=000000000000000000001388, name=Fern Demo, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+Creature[id=00000000000000000000138c, groveId=000000000000000000001388, name=Zephyr Updated, spiritType=AIR, appearance=Appearance[color=#D8D0EA, shape=POLYGON], position=Position[x=4, y=0]]
+Creature[id=00000000000000000000138b, groveId=000000000000000000001388, name=Moss, spiritType=EARTH, appearance=Appearance[color=#6E9855, shape=RECTANGLE], position=Position[x=2, y=0]]
+Creature[id=000000000000000000001389, groveId=000000000000000000001388, name=Ember, spiritType=FIRE, appearance=Appearance[color=#E98456, shape=CIRCLE], position=Position[x=0, y=0]]
+Creature[id=00000000000000000000138a, groveId=000000000000000000001388, name=Ripple, spiritType=WATER, appearance=Appearance[color=#5488C5, shape=ELLIPSE], position=Position[x=1, y=0]]
+House[id=000000000000000000001393, groveId=000000000000000000001388, name=Fern Cottage, position=Position[x=0, y=2], capacity=2, residentIds=[000000000000000000001389, 00000000000000000000138a]]
+House[id=000000000000000000001395, groveId=000000000000000000001388, name=Willow Cottage, position=Position[x=2, y=2], capacity=2, residentIds=[]]
+whimkin> 
+[PASS] A new JVM retained the renamed grove, edited creatures, moved positions, and resident references.
+[Redis action] DEL grid:000000000000000000001388
+
+[Input]
+house-add
+Blocked
+0
+1
+[Output]
+Name: X: Y: Could not verify grove occupancy. Recovery is required.
+whimkin> 
+
+[Input]
+rename
+Must Not Save
+[Output]
+Name: Grove 000000000000000000001388 requires recovery before writes.
+whimkin> 
+
+[Input]
+show
+[Output]
+Grove[id=000000000000000000001388, name=Fern Demo, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+Creature[id=00000000000000000000138c, groveId=000000000000000000001388, name=Zephyr Updated, spiritType=AIR, appearance=Appearance[color=#D8D0EA, shape=POLYGON], position=Position[x=4, y=0]]
+Creature[id=00000000000000000000138b, groveId=000000000000000000001388, name=Moss, spiritType=EARTH, appearance=Appearance[color=#6E9855, shape=RECTANGLE], position=Position[x=2, y=0]]
+Creature[id=000000000000000000001389, groveId=000000000000000000001388, name=Ember, spiritType=FIRE, appearance=Appearance[color=#E98456, shape=CIRCLE], position=Position[x=0, y=0]]
+Creature[id=00000000000000000000138a, groveId=000000000000000000001388, name=Ripple, spiritType=WATER, appearance=Appearance[color=#5488C5, shape=ELLIPSE], position=Position[x=1, y=0]]
+House[id=000000000000000000001393, groveId=000000000000000000001388, name=Fern Cottage, position=Position[x=0, y=2], capacity=2, residentIds=[000000000000000000001389, 00000000000000000000138a]]
+House[id=000000000000000000001395, groveId=000000000000000000001388, name=Willow Cottage, position=Position[x=2, y=2], capacity=2, residentIds=[]]
+This grove requires recovery before further writes.
+whimkin> 
+
+[Input]
+recover
+[Output]
+Recovery completed.
+whimkin> 
+
+[Input]
+creature-move
+00000000000000000000138c
+3
+0
+[Output]
+Creature id: X: Y: Creature[id=00000000000000000000138c, groveId=000000000000000000001388, name=Zephyr Updated, spiritType=AIR, appearance=Appearance[color=#D8D0EA, shape=POLYGON], position=Position[x=3, y=0]]
+whimkin> 
+
+[Input]
+creature-move
+00000000000000000000138c
+4
+0
+[Output]
+Creature id: X: Y: Creature[id=00000000000000000000138c, groveId=000000000000000000001388, name=Zephyr Updated, spiritType=AIR, appearance=Appearance[color=#D8D0EA, shape=POLYGON], position=Position[x=4, y=0]]
+whimkin> 
+[PASS] Redis key loss rejected writes; MongoDB reads stayed available; explicit recovery restored exact owners and enabled movement.
+
+[Input]
+creature-move
+00000000000000000000138c
+3
+1
+[Output]
+Creature id: X: Y: Could not verify grove occupancy. Recovery is required.
+whimkin> 
+
+[Input]
+recover
+[Output]
+Recovery completed.
+whimkin> 
+[PASS] Wrong tile owner detected before a MongoDB move; recovery repaired the owner.
+[CLI exited 0]
+[Redis action after shutdown] DEL grid:000000000000000000001388
+
+[New CLI JVM]
+[Output]
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+Commands: help, groves, create, select, rename, delete, show,
+creature-add, creature-edit, creature-move, creature-remove,
+house-add, house-edit, house-move, house-remove, assign, unassign, undo, quit
+recover (rebuild selected grove's Redis state)
+seed, stats-all, search, filter, unassigned, stats, occupancy, explain
+whimkin> 
+
+[Input]
+select
+000000000000000000001388
+[Output]
+Grove id: Selected Grove[id=000000000000000000001388, name=Fern Demo, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+whimkin> 
+
+[Input]
+show
+[Output]
+Grove[id=000000000000000000001388, name=Fern Demo, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+Creature[id=00000000000000000000138c, groveId=000000000000000000001388, name=Zephyr Updated, spiritType=AIR, appearance=Appearance[color=#D8D0EA, shape=POLYGON], position=Position[x=4, y=0]]
+Creature[id=00000000000000000000138b, groveId=000000000000000000001388, name=Moss, spiritType=EARTH, appearance=Appearance[color=#6E9855, shape=RECTANGLE], position=Position[x=2, y=0]]
+Creature[id=000000000000000000001389, groveId=000000000000000000001388, name=Ember, spiritType=FIRE, appearance=Appearance[color=#E98456, shape=CIRCLE], position=Position[x=0, y=0]]
+Creature[id=00000000000000000000138a, groveId=000000000000000000001388, name=Ripple, spiritType=WATER, appearance=Appearance[color=#5488C5, shape=ELLIPSE], position=Position[x=1, y=0]]
+House[id=000000000000000000001393, groveId=000000000000000000001388, name=Fern Cottage, position=Position[x=0, y=2], capacity=2, residentIds=[000000000000000000001389, 00000000000000000000138a]]
+House[id=000000000000000000001395, groveId=000000000000000000001388, name=Willow Cottage, position=Position[x=2, y=2], capacity=2, residentIds=[]]
+whimkin> 
+[PASS] A third JVM reconstructed the missing Redis hash at startup without changing MongoDB.
+
+[Input]
+select
+000000000000000000001388
+[Output]
+Grove id: Selected Grove[id=000000000000000000001388, name=Fern Demo, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+whimkin> 
+
+[Input]
+delete
+[Output]
+whimkin> 
+
+[Input]
+select
+0000000000000000000013ec
+[Output]
+Grove id: Selected Grove[id=0000000000000000000013ec, name=Mist Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+whimkin> 
+
+[Input]
+delete
+[Output]
+whimkin> 
+
+[Input]
+select
+000000000000000000001450
+[Output]
+Grove id: Selected Grove[id=000000000000000000001450, name=Ember Grove, width=6, height=5, createdAt=2026-01-01T00:00:00Z]
+whimkin> 
+
+[Input]
+delete
+[Output]
+whimkin> 
+[PASS] Demo data and derived keys cleaned up through the CLI; no database-wide deletion or Redis flush.
+[CLI exited 0]
+[PASS] FULL CLI DEMO PASSED
