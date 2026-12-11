@@ -2,7 +2,17 @@
 
 Run `mvn clean verify` for model and management tests. Run `mvn -Pgui clean verify` to also compile the GUI source. Neither build requires a database.
 
-The latest complete GUI/backend live run passed **74 tests, zero failures, zero errors, zero skips**. The GUI profile's ordinary offline run enables 71 checks and skips three opt-in live scenarios. The headless profile enables 68 checks and skips the two backend live scenarios. Earlier sections below preserve their original checkpoint evidence.
+The latest complete GUI/backend live run passed **79 tests, zero failures, zero errors, zero skips**. The GUI profile's ordinary offline run enables 75 checks and skips four opt-in live scenarios. The headless profile enables 72 checks and skips three backend live scenarios. Earlier sections below preserve their original checkpoint evidence.
+
+## Proposal-alignment verification (2026-12-11)
+
+The clean headless build passed (72 executed, three live checks skipped). The full `mvn -B -Pgui verify` run with both live flags enabled passed all 79 tests against MongoDB database `whimkin_proposal_alignment_test` and Redis database 9 on the normal local server ports. The CLI test uses its own derived database. Test data is separate from application data.
+
+New regressions cover definite MongoDB move rejection for both object types, uncertain replies with and without a committed update, failed reservation rollback, failed cache invalidation, and preservation of grid tile nodes through focus, selection and keyboard movement. The real-Redis undo test checks single-entry list replacement, read-only inspection, valid legacy-string migration during recovery, consumption, and malformed list/wrong-type cleanup. The CLI test also asserts the actual undo key's Redis list type and length.
+
+Native desktop verification repeated the previously failing click-then-drag sequence: Ember moved from (0,0) to (4,1). A selected occupied cottage moved from (0,2) to (3,2), retaining both residents. MongoDB records confirmed both moves, and the isolated JavaFX process exited without uncaught errors. An occupied-tile drop was rejected without moving either object. These checks use the production editor against a separate native test grove; they supplement the automated GUI workflow, which does not synthesize an operating-system dragboard.
+
+Preserved results: [verification and reproduction commands](evidence/proposal-alignment/verification.txt), [JUnit totals](evidence/proposal-alignment/junit-summary.txt). The earlier submission-review findings are resolved by this checkpoint.
 
 ## Complete GUI verification (2026-12-11)
 

@@ -38,7 +38,7 @@ If the default ports are occupied, set `MONGODB_PORT` and `REDIS_PORT` before st
 | `REDIS_URI` | `redis://localhost:6379/0` |
 | `CACHE_TTL_SECONDS` | `30` (positive integer) |
 
-`mvn clean verify` runs offline model, service, and CLI startup checks. `mvn -Pgui clean verify` also compiles JavaFX and runs GUI view-model checks. Three live scenarios are opt-in; see [test instructions](docs/TESTING.md). The complete live GUI/backend verification passed all 74 tests without failures or skips; earlier evidence preserves its original checkpoints.
+`mvn clean verify` runs offline model, service, and CLI startup checks. `mvn -Pgui clean verify` also compiles JavaFX and runs GUI view-model checks. Four live scenarios are opt-in; see [test instructions](docs/TESTING.md). The complete live GUI/backend verification passed all 79 tests without failures or skips; [proposal-alignment evidence](docs/evidence/proposal-alignment/verification.txt) includes native drag checks. Earlier evidence preserves its original checkpoints.
 
 For the original placement smoke test, run `java -cp "target/whimkin-0.1.0-SNAPSHOT.jar;target/dependency/*" whimkin.app.DemoCli demo`. It creates a new 5-by-5 Fern Grove, saves Ember at `(1,1)`, and reports a rejected collision. For the complete presentation, follow [the demo walkthrough](docs/DEMO.md).
 

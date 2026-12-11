@@ -1,0 +1,22 @@
+Proposal-alignment verification - 2026-12-11
+Command: mvn -B -Pgui verify dependency:copy-dependencies -DincludeScope=runtime
+WHIMKIN_LIVE_TESTS=true; WHIMKIN_GUI_LIVE_TESTS=true
+
+whimkin.BackendExecutorTest: tests=2, failures=0, errors=0, skipped=0
+whimkin.CrudIntegrationTest: tests=14, failures=0, errors=0, skipped=0
+whimkin.DomainMappingTest: tests=5, failures=0, errors=0, skipped=0
+whimkin.GridServiceTest: tests=3, failures=0, errors=0, skipped=0
+whimkin.GroveServiceTest: tests=7, failures=0, errors=0, skipped=0
+whimkin.HouseServiceTest: tests=14, failures=0, errors=0, skipped=0
+whimkin.InspectionServiceTest: tests=5, failures=0, errors=0, skipped=0
+whimkin.ManagementCliTest: tests=3, failures=0, errors=0, skipped=0
+whimkin.QueryIntegrationTest: tests=6, failures=0, errors=0, skipped=0
+whimkin.RecoveryServiceTest: tests=8, failures=0, errors=0, skipped=0
+whimkin.SeedServiceTest: tests=6, failures=0, errors=0, skipped=0
+whimkin.service.GroveAccessTest: tests=1, failures=0, errors=0, skipped=0
+whimkin.ui.EditorViewModelTest: tests=3, failures=0, errors=0, skipped=0
+whimkin.ui.GuiFlowTest: tests=1, failures=0, errors=0, skipped=0
+whimkin.UndoRedisIntegrationTest: tests=1, failures=0, errors=0, skipped=0
+
+TOTAL: tests=79, failures=0, errors=0, skipped=0
+BUILD SUCCESS

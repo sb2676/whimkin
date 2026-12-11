@@ -1,0 +1,40 @@
+Proposal-alignment verification - 2026-12-11
+
+FIXES
+1. Grid focus, selection and keyboard highlighting update existing tiles instead of rebuilding them. The gesture source remains attached when native drag begins.
+2. Undo writes atomically replace undo:<groveId> with a single-entry Redis list. Read-only inspection supports existing legacy strings; recovery migrates valid legacy entries to lists and removes malformed/stale entries.
+3. A conditional move with zero matches or an explicit MongoWriteException releases only the destination reservation, invalidates the cache and verifies ownership. Source ownership is preserved. Uncertain replies retain reservations and require recovery. Failed cleanup also requires recovery.
+
+AUTOMATED VERIFICATION
+JDK: 25.0.5.1
+Command: mvn -B clean verify
+Result: BUILD SUCCESS; 75 discovered, 72 executed, 3 opt-in live tests skipped; no failures/errors.
+
+Full suite environment:
+MONGODB_URI=mongodb://127.0.0.1:27017
+MONGODB_DATABASE=whimkin_proposal_alignment_test
+REDIS_URI=redis://127.0.0.1:6379/9
+WHIMKIN_LIVE_TESTS=true
+WHIMKIN_GUI_LIVE_TESTS=true
+Command: mvn -B -Pgui verify dependency:copy-dependencies -DincludeScope=runtime
+Result: BUILD SUCCESS; 79 tests, 0 failures, 0 errors, 0 skips.
+See junit-summary.txt and full-cli-transcript.txt. Live tests clean only their own created groves.
+
+NATIVE DRAG REGRESSION
+Used a temporary launcher under target/native-check with the unchanged production EditorView and EditorController, from the packaged application JAR.
+MongoDB: whimkin_native_fix_test; Redis database 10.
+1. Click Ember at (0,0), selecting it and focusing the grid. Drag to empty (4,1).
+   PASS: inspector and MongoDB record show (4,1).
+2. Click Fern Cottage at (0,2). Drag to empty (3,2).
+   PASS: inspector and MongoDB buildings record show (3,2), with both original resident IDs retained.
+3. Drop Ember onto occupied cottage tile (3,2).
+   PASS: occupied-tile message, no object moved.
+4. Close verification window.
+   PASS: process exited 0; no NATIVE CHECK ERROR or uncaught drag exception.
+The test launcher installs an uncaught-exception handler. Its only output was the expected occupied-tile message.
+The three sample groves created for this native check were removed through the production CLI afterward; groves returned empty. Normal application data and services were preserved.
+
+REPRODUCE
+Set JAVA_HOME to JDK 25 and use an empty MongoDB database ending in _test plus a dedicated Redis database. Set both live flags above and run the full-suite command. Close the application before a clean build. See ../../GUI.md for launch instructions and manual acceptance cases.
+
+The historical submission-review/review.txt findings are superseded by these results.

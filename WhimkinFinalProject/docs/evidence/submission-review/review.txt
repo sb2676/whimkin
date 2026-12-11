@@ -1,6 +1,14 @@
 Submission readiness review - 2026-12-11
 Baseline: C:\Users\bebko\Downloads\Whimkin_Revised_Project_Proposal.pdf (all five pages)
 
+RESOLUTION ADDENDUM (2026-12-11)
+The drag defect and both implementation differences below have now been fixed.
+Undo writes use a one-entry Redis list; recovery migrates valid legacy strings.
+Definite MongoDB move rejection releases the destination; uncertain outcomes still require recovery.
+All 79 automated tests passed with no failures/errors/skips; native selected-creature and occupied-house drags passed.
+See ../proposal-alignment/verification.txt and junit-summary.txt for the current results.
+The review below is the original pre-fix checkpoint.
+
 VERDICT
 Core database requirements are substantially implemented. Resolve the reproducible native GUI drag defect and reconcile the proposal differences before presenting the final GUI as complete.
 
