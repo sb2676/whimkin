@@ -69,6 +69,7 @@ public final class ManagementCli {
                                     state.creatures().forEach(System.out::println);
                                     state.houses().forEach(System.out::println);
                                 }
+                                case "inspect" -> System.out.println(app.inspection().inspect(selected));
                                 case "recover" -> {
                                     app.recovery().recover(selected);
                                     System.out.println("Recovery completed.");
@@ -127,6 +128,7 @@ public final class ManagementCli {
         System.out.println("house-add, house-edit, house-move, house-remove, assign, unassign, undo, quit");
         System.out.println("recover (rebuild selected grove's Redis state)");
         System.out.println("seed, stats-all, search, filter, unassigned, stats, occupancy, explain");
+        System.out.println("inspect (read actual Redis keys and local recovery/cache flags)");
     }
 
     private static String read(Scanner input, String label) {

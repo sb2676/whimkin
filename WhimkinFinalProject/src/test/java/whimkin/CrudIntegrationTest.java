@@ -16,6 +16,16 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Service integration with in-memory adapters, including interrupted writes. */
 class CrudIntegrationTest {
     @Test
+    void deletedGroveStatusIsRemovedEvenIfRedisCleanupFails() throws Exception {
+        var f = new Fixture(); var g = f.grove();
+        f.failInvalidation = true;
+        assertThrows(ConsistencyException.class, () -> f.groves.deleteGrove(g.id()));
+        assertTrue(f.gs.isEmpty()); assertTrue(f.groves.isRecovering(g.id()));
+        var field = GroveAccess.class.getDeclaredField("groves"); field.setAccessible(true);
+        assertTrue(((Map<?, ?>) field.get(f.access)).isEmpty());
+    }
+
+    @Test
     void mongoMovesMatchExpectedCoordinatesForBothCollections() {
         var filters = new ArrayList<org.bson.BsonDocument>();
         var updates = new ArrayList<org.bson.BsonDocument>();

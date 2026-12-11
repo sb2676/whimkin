@@ -2,7 +2,15 @@
 
 Run `mvn clean verify` for model and management tests. Run `mvn -Pgui clean verify` to also compile the GUI source. Neither build requires a database.
 
-The final live run passed **58 tests, zero failures, zero errors, zero skips**. Default offline runs execute 56 checks and skip the two live scenarios. All existing test placeholders have been filled; JavaFX remains outside the verified headless scope.
+The latest backend-preparation live run passed **68 tests, zero failures, zero errors, zero skips**. Default offline runs execute 66 checks and skip the two live scenarios. All existing test placeholders have been filled. JavaFX launch/thread handoff is verified; editor screens remain unimplemented. The original step 6 checkpoint below preserves its 58-test evidence.
+
+## GUI preparation verification (2026-12-11)
+
+`mvn -B -Pgui verify` with the live flag passed all 68 tests using isolated MongoDB/Redis instances. `mvn clean verify` also confirms that the default headless profile builds without JavaFX. New checks cover read-only undo peeking (including occupied/stale/recovering cases and read failures), raw inspection without cache fill or repair, truthful missing-cache status, callback dispatch, ordered single-worker execution, queued cleanup and rejection after shutdown, deleted-status cleanup even after a Redis cleanup failure, stable lock identity after status removal, and statistics totals.
+
+The live CLI scenario now reads actual Redis JSON/TTL, injects malformed grid and undo values, confirms inspection shows them unchanged, and verifies inspection does not refresh the cache. It then restores only those test values and completes the full CLI regression. Both `mvn -Pgui javafx:run -Djavafx.args=--check-runtime` and the documented plain classpath launcher returned `JavaFX runtime ready; backend=whimkin-backend; callbackOnFx=true`. The check does not show a window or open database clients.
+
+Evidence: [JUnit summary](evidence/gui-prep/junit-summary.txt), [live transcript](evidence/gui-prep/full-cli-transcript.txt), and [runtime checks](evidence/gui-prep/runtime-checks.txt). These results supersede the counts in earlier implementation checkpoints. Temporary verification resources were removed after the run.
 
 `CrudIntegrationTest` integrates the services with small in-memory adapters. It covers grove selection/renaming/deletion, creature and house CRUD, shared tile collisions, bounds, wrong-grove ids, invalid edits, no-op movement, expected-position MongoDB filters, failed moves and source release, resident cleanup, cascade ordering, and interrupted cleanup. The MongoDB filter test captures the actual driver calls without a server. These tests do not replace a live database demonstration.
 

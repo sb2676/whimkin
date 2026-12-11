@@ -7,10 +7,12 @@ import org.bson.types.ObjectId;
 import redis.clients.jedis.RedisClient;
 import redis.clients.jedis.params.SetParams;
 import whimkin.dto.UndoEntry;
+import whimkin.dto.RedisInspection;
+import java.util.List;
 import whimkin.model.Position;
 
 /** Redis access through a shared pooled client. */
-public final class JedisStores implements GridStore, UndoStore, CacheStore {
+public final class JedisStores implements GridStore, UndoStore, CacheStore, InspectionStore {
     private final RedisClient redis;
 
     public JedisStores(RedisClient redis) {
@@ -108,6 +110,23 @@ public final class JedisStores implements GridStore, UndoStore, CacheStore {
     @Override
     public void invalidateState(ObjectId groveId) {
         redis.del("village:" + groveId.toHexString() + ":state");
+    }
+
+    @Override
+    public RedisInspection inspect(ObjectId groveId) {
+        // A read-only script keeps GET and TTL consistent when the cache expires during inspection.
+        var values = (List<?>) redis.eval("""
+                return {redis.call('HGETALL', KEYS[1]),
+                        redis.call('GET', KEYS[2]) or false,
+                        redis.call('GET', KEYS[3]) or false,
+                        redis.call('TTL', KEYS[3])}
+                """, List.of(gridKey(groveId), "undo:" + groveId.toHexString(),
+                        "village:" + groveId.toHexString() + ":state"), List.of());
+        var fields = (List<?>) values.get(0);
+        Map<String, String> hash = new HashMap<>();
+        for (int i = 0; i < fields.size(); i += 2) hash.put((String) fields.get(i), (String) fields.get(i + 1));
+        return new RedisInspection(hash, Optional.ofNullable((String) values.get(1)),
+                Optional.ofNullable((String) values.get(2)), ((Number) values.get(3)).longValue());
     }
 
     private static String gridKey(ObjectId groveId) {

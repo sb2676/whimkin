@@ -153,7 +153,7 @@ public final class GroveService {
                 creatures.deleteByGrove(groveId);
                 confirmed(groves.delete(groveId));
             });
-            access.block(groveId);
+            access.forget(groveId);
             try {
                 grid.clearGrid(groveId);
                 undo.clearUndo(groveId);

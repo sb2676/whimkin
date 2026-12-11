@@ -26,7 +26,7 @@ If the default ports are occupied, set `MONGODB_PORT` and `REDIS_PORT` before st
 | `REDIS_URI` | `redis://localhost:6379/0` |
 | `CACHE_TTL_SECONDS` | `30` (positive integer) |
 
-`mvn clean verify` runs offline model, service, and CLI startup checks. `mvn -Pgui clean verify` also compiles the optional JavaFX scaffold. Two live scenarios are opt-in; see [test instructions](docs/TESTING.md). The final live run passed all 58 tests with no failures or skips.
+`mvn clean verify` runs offline model, service, and CLI startup checks. `mvn -Pgui clean verify` also compiles the optional JavaFX scaffold. Two live scenarios are opt-in; see [test instructions](docs/TESTING.md). The latest backend-preparation live run passed all 68 tests with no failures or skips; the original step 6 evidence preserves its 58-test checkpoint.
 
 For the original placement smoke test, run `java -cp "target/whimkin-0.1.0-SNAPSHOT.jar;target/dependency/*" whimkin.app.DemoCli demo`. It creates a new 5-by-5 Fern Grove, saves Ember at `(1,1)`, and reports a rejected collision. For the complete presentation, follow [the demo walkthrough](docs/DEMO.md).
 
@@ -47,6 +47,7 @@ For the original placement smoke test, run `java -cp "target/whimkin-0.1.0-SNAPS
 | `unassigned`, `occupancy` | List creatures without a house, or each house's residents count and vacant capacity |
 | `stats`, `stats-all` | Counts by spirit type and house capacity for the selected grove or every grove |
 | `explain` | Prompt for prefix/type and save both indexed queries' `executionStats` reports |
+| `inspect` | Read the real Redis grid hash, undo/cache JSON, cache TTL, and local recovery/cache flags without refreshing or repairing them |
 | `quit` | Close the editor and database clients |
 
 Creature editing changes name, spirit type, color, and shape. House editing changes its name; capacity stays at two. Movement uses zero-based coordinates and rejects occupied or out-of-bounds tiles. Deleting a house leaves creatures on their tiles. Deleting a creature removes its resident references first. Deleting a grove removes houses, creatures, then the grove.
@@ -89,3 +90,21 @@ For Fern Grove, `search` with `Em` returns Ember, `filter` with `FIRE` returns E
 The preserved [full CLI transcript](docs/evidence/step6/full-cli-transcript.txt) demonstrates rejection rules, editing, movement, undo, cache invalidation/expiry, three JVM sessions, explicit recovery, and startup Redis reconstruction. [JUnit results](docs/evidence/step6/junit-summary.txt), [packaged JAR smoke output](docs/evidence/step6/packaged-cli-smoke.txt), and [MongoDB container restart output](docs/evidence/step6/database-restart-smoke.txt) are included alongside the [indexed-query plans](docs/evidence/step5).
 
 Submit the source, tests, `pom.xml`, `compose.yaml`, README, and `docs` including evidence. The build reproduces the JAR and runtime dependencies; generated `target` and IDE settings are ignored. The architecture assumes one application writer and standalone MongoDB; Redis recovery resolves interrupted cross-database operations without rewriting authoritative MongoDB records.
+
+## GUI backend preparation
+
+`HouseService.peekUndo(groveId)` returns the actual optional undo slot without consuming it or changing recovery state. Slot presence alone does not establish eligibility: the GUI should also check that the grove is ready, the recorded house still exists at the recorded tile, and it has no residents. `undoLastPlacement` remains the authoritative check.
+
+`WhimkinApplication.inspection().inspect(groveId)` reads raw Redis values, including malformed grid fields or JSON. Cache TTL follows Redis: `-2` means missing or expired (those cases cannot be distinguished), `-1` means present without expiry, and nonnegative values are remaining seconds. `cacheDirty` and `recovering` are the real local safety flags. Inspection neither fills the cache nor repairs stale data. `GroveStatistics.creatureTotal()` and `emptyTileCount(width, height)` provide UI totals; residents stay on their own creature tiles and are not counted twice.
+
+All future GUI backend calls, including application open, state/undo/inspection reads, writes, recovery, and close, go through `EditorController.submit`. Its single `BackendExecutor` runs calls in order on `whimkin-backend` and delivers callbacks through `Platform.runLater`. Callbacks update views only. Shutdown queues resource cleanup behind accepted work without waiting on the JavaFX thread; do not call `get`, `join`, or synchronous services on that thread.
+
+The GUI profile now uses a plain `WhimkinLauncher` and the [OpenJFX Maven plugin](https://github.com/openjfx/javafx-maven-plugin). The current application is only a runtime scaffold; the editor screens are still the next step. These checks start JavaFX, verify the worker/callback threads, and exit without showing a window:
+
+```powershell
+mvn -Pgui javafx:run "-Djavafx.args=--check-runtime"
+mvn -Pgui compile dependency:copy-dependencies "-DincludeScope=runtime"
+java --enable-native-access=ALL-UNNAMED -cp "target/classes;target/dependency/*" whimkin.ui.WhimkinLauncher --check-runtime
+```
+
+Both launch paths were verified. The classpath variant emits JavaFX's unnamed-module configuration warning; the Maven launch uses its module-path configuration. The [runtime results](docs/evidence/gui-prep/runtime-checks.txt), [68-test summary](docs/evidence/gui-prep/junit-summary.txt), and [inspection/CLI transcript](docs/evidence/gui-prep/full-cli-transcript.txt) are preserved separately from step 6 evidence.

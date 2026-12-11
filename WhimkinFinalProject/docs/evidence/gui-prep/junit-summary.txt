@@ -1,0 +1,48 @@
+-------------------------------------------------------------------------------
+Test set: whimkin.BackendExecutorTest
+-------------------------------------------------------------------------------
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.077 s -- in whimkin.BackendExecutorTest
+-------------------------------------------------------------------------------
+Test set: whimkin.CrudIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.241 s -- in whimkin.CrudIntegrationTest
+-------------------------------------------------------------------------------
+Test set: whimkin.DomainMappingTest
+-------------------------------------------------------------------------------
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in whimkin.DomainMappingTest
+-------------------------------------------------------------------------------
+Test set: whimkin.GridServiceTest
+-------------------------------------------------------------------------------
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in whimkin.GridServiceTest
+-------------------------------------------------------------------------------
+Test set: whimkin.GroveServiceTest
+-------------------------------------------------------------------------------
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.079 s -- in whimkin.GroveServiceTest
+-------------------------------------------------------------------------------
+Test set: whimkin.HouseServiceTest
+-------------------------------------------------------------------------------
+Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.037 s -- in whimkin.HouseServiceTest
+-------------------------------------------------------------------------------
+Test set: whimkin.InspectionServiceTest
+-------------------------------------------------------------------------------
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in whimkin.InspectionServiceTest
+-------------------------------------------------------------------------------
+Test set: whimkin.ManagementCliTest
+-------------------------------------------------------------------------------
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.985 s -- in whimkin.ManagementCliTest
+-------------------------------------------------------------------------------
+Test set: whimkin.QueryIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.426 s -- in whimkin.QueryIntegrationTest
+-------------------------------------------------------------------------------
+Test set: whimkin.RecoveryServiceTest
+-------------------------------------------------------------------------------
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.018 s -- in whimkin.RecoveryServiceTest
+-------------------------------------------------------------------------------
+Test set: whimkin.SeedServiceTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.019 s -- in whimkin.SeedServiceTest
+-------------------------------------------------------------------------------
+Test set: whimkin.service.GroveAccessTest
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in whimkin.service.GroveAccessTest

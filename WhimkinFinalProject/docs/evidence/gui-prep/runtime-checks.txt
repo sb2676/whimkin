@@ -1,0 +1,8 @@
+Verification date: 2026-12-11
+mvn -Pgui javafx:run -Djavafx.args=--check-runtime : exit 0
+Observed stdout: JavaFX runtime ready; backend=whimkin-backend; callbackOnFx=true
+mvn -Pgui dependency:copy-dependencies -DincludeScope=runtime : exit 0
+java --enable-native-access=ALL-UNNAMED -cp target/classes;target/dependency/* whimkin.ui.WhimkinLauncher --check-runtime : exit 0
+Observed stdout: JavaFX runtime ready; backend=whimkin-backend; callbackOnFx=true
+Classpath launch also emitted the JavaFX unnamed-module configuration warning.
+mvn -B -Pgui verify with WHIMKIN_LIVE_TESTS=true: 68 tests, zero failures/errors/skips.

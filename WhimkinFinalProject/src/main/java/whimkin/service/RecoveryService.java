@@ -35,9 +35,11 @@ public final class RecoveryService {
     public void recover(ObjectId groveId) {
         var lock = access.lock(groveId);
         lock.lock();
+        boolean found = false;
         try {
-            access.block(groveId);
             Grove grove = requireGrove(groves, groveId);
+            found = true;
+            access.block(groveId);
             var savedCreatures = creatures.findByGrove(groveId);
             var savedHouses = houses.findByGrove(groveId);
             Set<ObjectId> creatureIds = new HashSet<>();
@@ -79,7 +81,8 @@ public final class RecoveryService {
             }
             access.markReady(groveId);
         } catch (RuntimeException cause) {
-            access.block(groveId);
+            if (found) access.block(groveId);
+            else access.forget(groveId);
             throw new ConsistencyException("Recovery failed for grove " + groveId + ". Writes remain blocked.", cause);
         } finally {
             lock.unlock();

@@ -39,6 +39,22 @@ public final class HouseService {
         return houses.findByGrove(groveId);
     }
 
+    /** Read the actual slot without consuming it, clearing stale entries, or changing recovery state. */
+    public java.util.Optional<UndoEntry> peekUndo(ObjectId groveId) {
+        var lock = access.lock(groveId);
+        lock.lock();
+        try {
+            requireGrove(groves, groveId);
+            try {
+                return undo.peekUndo(groveId);
+            } catch (RuntimeException cause) {
+                throw new ConsistencyException("Could not read the undo slot.", cause);
+            }
+        } finally {
+            lock.unlock();
+        }
+    }
+
     private House requireHouse(ObjectId groveId, ObjectId id) {
         return houses.findById(id).filter(value -> value.groveId().equals(groveId))
                 .orElseThrow(() -> new NotFoundException("House " + id + " does not exist in this grove."));

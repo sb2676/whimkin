@@ -10,6 +10,32 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class HouseServiceTest {
     @Test
+    void peekingUndoIsReadOnlyEvenForStaleOccupiedAndRecoveringGroves() {
+        var f = new CrudIntegrationTest.Fixture(); var g = f.grove(); var c = f.creature(g.id());
+        assertTrue(f.houses.peekUndo(g.id()).isEmpty());
+        var h = f.houses.placeHouse(g.id(), "Home", new Position(0, 1));
+        f.houses.assignResident(g.id(), h.id(), c.id());
+        var original = f.houses.peekUndo(g.id()).orElseThrow();
+        assertEquals(h.id(), original.houseId());
+        f.houses.moveHouse(g.id(), h.id(), new Position(1, 1));
+        assertEquals(original, f.houses.peekUndo(g.id()).orElseThrow());
+        f.failInvalidation = true;
+        assertThrows(ConsistencyException.class, () -> f.recovery.recover(g.id()));
+        assertEquals(original, f.houses.peekUndo(g.id()).orElseThrow());
+        assertEquals(original, f.undos.get(g.id())); assertTrue(f.groves.isRecovering(g.id()));
+        assertThrows(NotFoundException.class, () -> f.houses.peekUndo(new ObjectId()));
+    }
+
+    @Test
+    void failedUndoPeekDoesNotBlockWritesOrConsumeTheSlot() {
+        var f = new CrudIntegrationTest.Fixture(); var g = f.grove();
+        var h = f.houses.placeHouse(g.id(), "Home", new Position(0, 1));
+        f.failUndoRead = true;
+        assertThrows(ConsistencyException.class, () -> f.houses.peekUndo(g.id()));
+        assertFalse(f.groves.isRecovering(g.id())); assertEquals(h.id(), f.undos.get(g.id()).houseId());
+    }
+
+    @Test
     void mongoUndoDeletionRequiresEmptyResidentsAndRecordedPosition() {
         var captured = new java.util.ArrayList<org.bson.BsonDocument>();
         var collection = java.lang.reflect.Proxy.newProxyInstance(com.mongodb.client.MongoCollection.class.getClassLoader(),

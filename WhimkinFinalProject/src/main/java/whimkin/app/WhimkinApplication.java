@@ -23,6 +23,7 @@ import whimkin.service.HouseService;
 import whimkin.service.RecoveryService;
 import whimkin.service.SeedService;
 import whimkin.service.QueryService;
+import whimkin.service.InspectionService;
 
 /** Owns database clients and wires the headless services. */
 public final class WhimkinApplication implements AutoCloseable {
@@ -34,6 +35,7 @@ public final class WhimkinApplication implements AutoCloseable {
     private final RecoveryService recovery;
     private final SeedService seed;
     private final QueryService queries;
+    private final InspectionService inspection;
 
     private WhimkinApplication(MongoClient mongo, RedisClient redis, MongoDatabase database) {
         this.mongo = mongo;
@@ -59,6 +61,7 @@ public final class WhimkinApplication implements AutoCloseable {
         recovery = new RecoveryService(access, groveRepository, creatureRepository, houseRepository, stores, stores, stores);
         seed = new SeedService(access, groveRepository, creatureRepository, houseRepository, recovery);
         queries = new QueryService(groveRepository, creatureRepository, houseRepository);
+        inspection = new InspectionService(access, groveRepository, stores);
         for (var id : recovery.recoverAll()) {
             System.err.println("Grove " + id + " requires recovery; reads are available, writes are blocked.");
         }
@@ -146,6 +149,10 @@ public final class WhimkinApplication implements AutoCloseable {
 
     public QueryService queries() {
         return queries;
+    }
+
+    public InspectionService inspection() {
+        return inspection;
     }
 
     private static int cacheTtlSeconds() {

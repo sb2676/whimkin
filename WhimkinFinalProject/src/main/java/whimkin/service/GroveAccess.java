@@ -9,13 +9,20 @@ import whimkin.exception.ConsistencyException;
 /** Holds the lock and status for each grove for the lifetime of the application. */
 public final class GroveAccess {
     private final ConcurrentMap<ObjectId, State> groves = new ConcurrentHashMap<>();
+    // Fixed locks survive status removal, including threads already waiting for a deleted grove.
+    private final ReentrantLock[] locks = new ReentrantLock[64];
+
+    public GroveAccess() {
+        java.util.Arrays.setAll(locks, ignored -> new ReentrantLock());
+    }
 
     ReentrantLock lock(ObjectId groveId) {
-        return state(groveId).lock;
+        return locks[Math.floorMod(groveId.hashCode(), locks.length)];
     }
 
     boolean isRecovering(ObjectId groveId) {
-        return state(groveId).recovering;
+        State state = groves.get(groveId);
+        return state == null || state.recovering;
     }
 
     void requireReady(ObjectId groveId) {
@@ -29,7 +36,12 @@ public final class GroveAccess {
     }
 
     boolean isCacheDirty(ObjectId groveId) {
-        return state(groveId).cacheDirty;
+        State state = groves.get(groveId);
+        return state == null || state.cacheDirty;
+    }
+
+    void forget(ObjectId groveId) {
+        groves.remove(groveId);
     }
 
     void markCacheClean(ObjectId groveId) {
@@ -53,7 +65,6 @@ public final class GroveAccess {
     }
 
     private static final class State {
-        private final ReentrantLock lock = new ReentrantLock();
         private volatile boolean recovering = true;
         private volatile boolean cacheDirty = true;
     }

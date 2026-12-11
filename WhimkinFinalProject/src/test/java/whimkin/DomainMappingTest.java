@@ -17,6 +17,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class DomainMappingTest {
     @Test
+    void statisticsExposeCreatureAndEmptyTileTotalsWithoutCountingResidentsTwice() {
+        var statistics = new whimkin.dto.GroveStatistics(java.util.Map.of(whimkin.model.SpiritType.FIRE, 4L), 3, 3, 3);
+        assertEquals(4, statistics.creatureTotal()); assertEquals(23, statistics.emptyTileCount(6, 5));
+        assertThrows(ValidationException.class, () -> statistics.emptyTileCount(1, 1));
+    }
+
+    @Test
     void undoEntryRequiresHouseAndPosition() {
         assertThrows(ValidationException.class, () -> new whimkin.dto.UndoEntry(null, new Position(0, 0)));
         assertThrows(ValidationException.class, () -> new whimkin.dto.UndoEntry(new ObjectId(), null));
