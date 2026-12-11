@@ -68,6 +68,17 @@ class GuiFlowTest {
             action(()->{creator.houseName.setText("Cottage B");creator.placeAt("new-house",new Position(1,2));});
             List<Creature> creatures=fx(()->controller.vm.state().creatures());
             Creature friend=creatures.stream().filter(c->c.name().equals("Friend 0")).findFirst().orElseThrow();
+            javafx.scene.Node originalTile=fx(()->((javafx.scene.layout.GridPane)view.lookup("#meadow-grid")).getChildren().getFirst());
+            fx(()->{controller.vm.selection.set(friend.id());view.lookup("#meadow-grid").requestFocus();return null;});
+            waitFor(()->stage.getScene().getFocusOwner()==view.lookup("#meadow-grid"));
+            fx(()->{assertSame(originalTile,((javafx.scene.layout.GridPane)view.lookup("#meadow-grid")).getChildren().getFirst());
+                view.lookup("#search-prefix").requestFocus();return null;});
+            waitFor(()->stage.getScene().getFocusOwner()==view.lookup("#search-prefix"));
+            fx(()->{assertSame(originalTile,((javafx.scene.layout.GridPane)view.lookup("#meadow-grid")).getChildren().getFirst());
+                Event.fireEvent(view.lookup("#meadow-grid"),new KeyEvent(KeyEvent.KEY_PRESSED,"","",KeyCode.RIGHT,false,false,false,false));
+                assertSame(originalTile,((javafx.scene.layout.GridPane)view.lookup("#meadow-grid")).getChildren().getFirst());
+                assertNotNull(originalTile.getScene());return null;});
+            pass("Selection, focus changes and keyboard cursor preserve the native drag source node");
             action(()->controller.move(friend.id(),new Position(0,2)));
             assertEquals(new Position(0,0),fx(()->controller.vm.creature(friend.id()).position()));
             assertTrue(fx(()->messages.stream().anyMatch(s->s.contains("is occupied. Select the cottage and use Assign resident in the Inspector."))));pass("Occupied destination rejected; saved position stays unchanged");

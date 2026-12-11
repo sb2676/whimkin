@@ -73,6 +73,7 @@ public final class RecoveryService {
                 boolean existsAtTile = savedHouses.stream().anyMatch(h -> h.id().equals(saved.houseId())
                         && h.position().equals(saved.position()));
                 if (!existsAtTile) undo.clearUndo(groveId);
+                else undo.replaceUndo(groveId,saved); // Normalize valid legacy strings to the single-entry list.
             }
             grid.clearGrid(groveId);
             grid.writeGrid(groveId, expected);

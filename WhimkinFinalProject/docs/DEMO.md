@@ -77,7 +77,7 @@ Move Zephyr to `(4,0)` using `creature-move` and its id. Redis releases `3,0` on
 
 Use `house-add` to place "Undo Cottage" at `(4,2)`. Copy the printed house id. Use `assign` with that house id and Zephyr's id, then `undo`: an occupied house cannot be undone. Use `unassign` with the same ids, then retry `undo`.
 
-Only that house and its tile reservation disappear; Zephyr remains at `(4,0)`. A second `undo` reports no entry. Redis `GET undo:000000000000000000001388` is empty after success. A moved or removed last-placed house also rejects undo, and recovery clears that stale entry.
+Only that house and its tile reservation disappear; Zephyr remains at `(4,0)`. A second `undo` reports no entry. Before undo, `TYPE undo:000000000000000000001388` reports `list`, `LLEN` reports one, and `LINDEX undo:000000000000000000001388 0` shows the placement JSON. After success the key is absent (`TYPE` reports `none`). A moved or removed last-placed house also rejects undo, and recovery clears that stale entry.
 
 ## 5. Show persistence after restart
 

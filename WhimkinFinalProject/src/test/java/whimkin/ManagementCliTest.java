@@ -151,6 +151,8 @@ class ManagementCliTest {
                 cli.expect("Undo Cottage", "house-add", "Undo Cottage", "4", "2");
                 var undoHouse = houses.findByGrove(groveId).stream().filter(h -> h.name().equals("Undo Cottage")).findFirst().orElseThrow();
                 assertEquals(undoHouse.id(), stores.peekUndo(groveId).orElseThrow().houseId());
+                assertEquals("list",redis.type("undo:"+groveId));
+                assertEquals(1,redis.llen("undo:"+groveId));
                 cli.expect("residentIds=[", "assign", undoHouse.id().toHexString(), zephyr.toHexString());
                 cli.expect("while it has residents", "undo");
                 assertTrue(houses.findById(undoHouse.id()).isPresent());

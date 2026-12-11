@@ -83,7 +83,7 @@ public final class CreatureService {
                 return old;
             }
             grid.reserve(groveId, destination, id);
-            write(access, groveId, () -> confirmed(creatures.move(id, old.position(), destination)));
+            move(access,groveId,id,destination,grid,cache,() -> creatures.move(id,old.position(),destination));
             grid.release(groveId, old.position(), id);
             invalidate(access, cache, groveId);
             return new Creature(id, groveId, old.name(), old.spiritType(), old.appearance(), destination);

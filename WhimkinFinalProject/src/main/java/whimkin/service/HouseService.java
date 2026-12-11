@@ -109,7 +109,7 @@ public final class HouseService {
                 return old;
             }
             grid.reserve(groveId, destination, id);
-            write(access, groveId, () -> confirmed(houses.move(id, old.position(), destination)));
+            move(access,groveId,id,destination,grid,cache,() -> houses.move(id,old.position(),destination));
             grid.release(groveId, old.position(), id);
             invalidate(access, cache, groveId);
             return new House(id, groveId, old.name(), destination, old.capacity(), old.residentIds());

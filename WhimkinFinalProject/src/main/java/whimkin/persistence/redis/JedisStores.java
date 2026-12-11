@@ -72,7 +72,17 @@ public final class JedisStores implements GridStore, UndoStore, CacheStore, Insp
 
     @Override
     public Optional<UndoEntry> peekUndo(ObjectId groveId) {
-        return Optional.ofNullable(redis.get("undo:" + groveId.toHexString())).map(json -> {
+        var saved=(List<?>)redis.eval("""
+                local kind=redis.call('TYPE',KEYS[1]).ok
+                if kind=='none' then return {kind,0,false} end
+                if kind=='string' then return {kind,1,redis.call('GET',KEYS[1])} end
+                if kind=='list' then return {kind,redis.call('LLEN',KEYS[1]),redis.call('LINDEX',KEYS[1],0) or false} end
+                return {kind,-1,false}
+                """,List.of("undo:"+groveId.toHexString()),List.of());
+        if("none".equals(saved.get(0)))return Optional.empty();
+        if(((Number)saved.get(1)).longValue()!=1)throw new IllegalArgumentException("Undo must contain exactly one placement.");
+        // Legacy JSON strings are read without mutation and converted by startup recovery.
+        return Optional.ofNullable((String)saved.get(2)).map(json -> {
             try {
                 var entry = org.bson.Document.parse(json);
                 return new UndoEntry(new ObjectId(entry.getString("houseId")),
@@ -87,7 +97,8 @@ public final class JedisStores implements GridStore, UndoStore, CacheStore, Insp
     public void replaceUndo(ObjectId groveId, UndoEntry entry) {
         var document = new org.bson.Document("houseId", entry.houseId().toHexString())
                 .append("x", entry.position().x()).append("y", entry.position().y());
-        redis.set("undo:" + groveId.toHexString(), document.toJson());
+        redis.eval("redis.call('DEL',KEYS[1]); return redis.call('RPUSH',KEYS[1],ARGV[1])",
+                List.of("undo:"+groveId.toHexString()),List.of(document.toJson()));
     }
 
     @Override
@@ -116,8 +127,15 @@ public final class JedisStores implements GridStore, UndoStore, CacheStore, Insp
     public RedisInspection inspect(ObjectId groveId) {
         // A read-only script keeps GET and TTL consistent when the cache expires during inspection.
         var values = (List<?>) redis.eval("""
+                local kind=redis.call('TYPE',KEYS[2]).ok
+                local undo=false
+                if kind=='string' then undo=redis.call('GET',KEYS[2])
+                elseif kind=='list' then
+                    local entries=redis.call('LRANGE',KEYS[2],0,-1)
+                    if #entries==1 then undo=entries[1] else undo=cjson.encode(entries) end
+                elseif kind~='none' then undo='Unexpected Redis undo type: '..kind end
                 return {redis.call('HGETALL', KEYS[1]),
-                        redis.call('GET', KEYS[2]) or false,
+                        undo,
                         redis.call('GET', KEYS[3]) or false,
                         redis.call('TTL', KEYS[3])}
                 """, List.of(gridKey(groveId), "undo:" + groveId.toHexString(),

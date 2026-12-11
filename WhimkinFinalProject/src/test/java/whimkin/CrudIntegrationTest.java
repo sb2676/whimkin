@@ -57,14 +57,17 @@ class CrudIntegrationTest {
     }
 
     @Test
-    void failedHouseMoveAndSourceReleaseBlockFurtherWrites() {
+    void rejectedHouseMoveReleasesDestinationWhileSourceReleaseFailureBlocksWrites() {
         var f = new Fixture(); var g = f.grove();
         var house = f.houses.placeHouse(g.id(), "Home", new Position(1, 0));
         f.failMove = true;
-        assertThrows(ConsistencyException.class, () -> f.houses.moveHouse(g.id(), house.id(), new Position(2, 0)));
+        assertThrows(ConflictException.class, () -> f.houses.moveHouse(g.id(), house.id(), new Position(2, 0)));
         assertEquals(house.position(), f.hs.get(house.id()).position());
         assertEquals(house.id(), f.tiles.get(house.position()));
-        assertTrue(f.groves.isRecovering(g.id()));
+        assertFalse(f.tiles.containsKey(new Position(2,0)));
+        assertFalse(f.groves.isRecovering(g.id()));
+        f.failMove=false;
+        assertEquals(new Position(2,0),f.houses.moveHouse(g.id(),house.id(),new Position(2,0)).position());
 
         var other = new Fixture(); var grove = other.grove(); var creature = other.creature(grove.id());
         other.failRelease = true;
@@ -126,15 +129,59 @@ class CrudIntegrationTest {
     }
 
     @Test
-    void failedConditionalMoveKeepsBothReservationsAndBlocksWrites() {
+    void rejectedCreatureMoveReleasesDestinationInvalidatesCacheAndAllowsRetry() {
         var f = new Fixture(); var g = f.grove(); var c = f.creature(g.id());
+        f.groves.getState(g.id());assertTrue(f.cached.containsKey(g.id()));
         f.failMove = true;
-        assertThrows(ConsistencyException.class, () -> f.creatures.moveCreature(g.id(), c.id(), new Position(2, 0)));
+        assertThrows(ConflictException.class, () -> f.creatures.moveCreature(g.id(), c.id(), new Position(2, 0)));
         assertEquals(c.position(), f.cs.get(c.id()).position());
         assertEquals(c.id(), f.tiles.get(c.position()));
-        assertEquals(c.id(), f.tiles.get(new Position(2, 0)));
+        assertFalse(f.tiles.containsKey(new Position(2,0)));
+        assertFalse(f.cached.containsKey(g.id()));
+        assertFalse(f.groves.isRecovering(g.id()));
+        f.failMove=false;
+        assertEquals(new Position(2,0),f.creatures.moveCreature(g.id(),c.id(),new Position(2,0)).position());
+    }
+
+    @Test
+    void explicitMongoWriteRejectionsReleaseBothKindsOfDestination() {
+        for(boolean house:List.of(false,true)){
+            var f=new Fixture();var g=f.grove();
+            var c=f.creature(g.id());var h=f.houses.placeHouse(g.id(),"Home",new Position(1,0));
+            f.moveFailure=new com.mongodb.MongoWriteException(new com.mongodb.WriteError(121,"Document validation failed",new org.bson.BsonDocument()),new com.mongodb.ServerAddress());
+            assertThrows(ConflictException.class,()->{if(house)f.houses.moveHouse(g.id(),h.id(),new Position(2,0));else f.creatures.moveCreature(g.id(),c.id(),new Position(2,0));});
+            assertFalse(f.tiles.containsKey(new Position(2,0)));assertFalse(f.groves.isRecovering(g.id()));
+            assertEquals(c.id(),f.tiles.get(c.position()));assertEquals(h.id(),f.tiles.get(h.position()));
+        }
+    }
+
+    @Test
+    void uncertainMoveRepliesRetainReservationsEvenIfMongoAlreadyAppliedTheMove() {
+        for(boolean house:List.of(false,true))for(boolean applied:List.of(false,true)){
+            var f=new Fixture();var g=f.grove();var c=f.creature(g.id());var h=f.houses.placeHouse(g.id(),"Home",new Position(1,0));
+            f.moveFailure=new IllegalStateException("Connection lost");f.applyMoveThenFail=applied;
+            assertThrows(ConsistencyException.class,()->{if(house)f.houses.moveHouse(g.id(),h.id(),new Position(2,0));else f.creatures.moveCreature(g.id(),c.id(),new Position(2,0));});
+            ObjectId id=house?h.id():c.id();Position old=house?h.position():c.position();
+            assertEquals(id,f.tiles.get(old));assertEquals(id,f.tiles.get(new Position(2,0)));assertTrue(f.groves.isRecovering(g.id()));
+            assertEquals(applied?new Position(2,0):old,house?f.hs.get(id).position():f.cs.get(id).position());
+            f.recovery.recover(g.id());assertFalse(f.groves.isRecovering(g.id()));assertEquals(2,f.tiles.size());
+        }
+    }
+
+    @Test
+    void rejectedMoveWithUncertainDestinationCleanupRemainsBlocked() {
+        var f=new Fixture();var g=f.grove();var c=f.creature(g.id());f.failMove=true;f.failRelease=true;
+        assertThrows(ConsistencyException.class,()->f.creatures.moveCreature(g.id(),c.id(),new Position(2,0)));
+        assertEquals(c.id(),f.tiles.get(c.position()));assertEquals(c.id(),f.tiles.get(new Position(2,0)));
         assertTrue(f.groves.isRecovering(g.id()));
         assertThrows(ConsistencyException.class, () -> f.creatures.removeCreature(g.id(), c.id()));
+    }
+
+    @Test
+    void rejectedMoveWithFailedCacheInvalidationRemainsBlockedAfterReleasingDestination() {
+        var f=new Fixture();var g=f.grove();var c=f.creature(g.id());f.failMove=true;f.failInvalidation=true;
+        assertThrows(ConsistencyException.class,()->f.creatures.moveCreature(g.id(),c.id(),new Position(2,0)));
+        assertFalse(f.tiles.containsKey(new Position(2,0)));assertTrue(f.groves.isRecovering(g.id()));
     }
 
     @Test
@@ -180,6 +227,8 @@ class CrudIntegrationTest {
         boolean failResidents, failUndoRead, failUndoWrite, failUndoClear, failUndoDelete;
         boolean malformedUndo, failGridWrite, corruptGridWrite, failCacheRead, failCacheWrite, failInvalidation;
         boolean failHouseInsert;
+        RuntimeException moveFailure;
+        boolean applyMoveThenFail;
         int cacheReads, cacheWrites, mongoReads, lastTtl;
         long nowSeconds;
         Runnable onGridWrite = () -> { };
@@ -208,10 +257,12 @@ class CrudIntegrationTest {
             public boolean hasCreatures(ObjectId id) { return !findByGrove(id).isEmpty(); }
             public boolean edit(Creature c) { cs.put(c.id(), c); return true; }
             public boolean move(ObjectId id, Position old, Position dest) {
+                if(moveFailure!=null&&!applyMoveThenFail)throw moveFailure;
                 if (failMove) return false;
                 Creature c = cs.get(id); assertEquals(old, c.position());
                 assertEquals(id, readGrid(c.groveId()).get(old)); assertEquals(id, readGrid(c.groveId()).get(dest));
-                cs.put(id, new Creature(id, c.groveId(), c.name(), c.spiritType(), c.appearance(), dest)); return true;
+                cs.put(id, new Creature(id, c.groveId(), c.name(), c.spiritType(), c.appearance(), dest));
+                if(moveFailure!=null)throw moveFailure;return true;
             }
             public boolean delete(ObjectId id) { events.add("creature-delete"); return cs.remove(id) != null; }
             public void deleteByGrove(ObjectId id) {
@@ -234,10 +285,12 @@ class CrudIntegrationTest {
                 House h = hs.get(id); hs.put(id, new House(id, h.groveId(), name, h.position(), 2, h.residentIds())); return true;
             }
             public boolean move(ObjectId id, Position old, Position dest) {
+                if(moveFailure!=null&&!applyMoveThenFail)throw moveFailure;
                 if (failMove) return false;
                 House h = hs.get(id); assertEquals(old, h.position());
                 assertEquals(id, readGrid(h.groveId()).get(old)); assertEquals(id, readGrid(h.groveId()).get(dest));
-                hs.put(id, new House(id, h.groveId(), h.name(), dest, 2, h.residentIds())); return true;
+                hs.put(id, new House(id, h.groveId(), h.name(), dest, 2, h.residentIds()));
+                if(moveFailure!=null)throw moveFailure;return true;
             }
             public void removeResident(ObjectId groveId, ObjectId id) {
                 if (failUnassign) throw new IllegalStateException("interrupted");

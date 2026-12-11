@@ -27,7 +27,7 @@ final class GridView extends BorderPane {
         Label help=Theme.label("Drag to place or move · select a house to add residents","muted");
         VBox heading=new VBox(4,hint,help); BorderPane.setMargin(heading,new Insets(0,0,16,0));setTop(heading);
         grid.setId("meadow-grid");grid.setHgap(2);grid.setVgap(2);grid.setAlignment(Pos.CENTER);grid.setFocusTraversable(true);
-        grid.getStyleClass().add("meadow-grid");grid.focusedProperty().addListener((o,a,b)->render());
+        grid.getStyleClass().add("meadow-grid");grid.focusedProperty().addListener((o,a,b)->updateHighlights());
         grid.setAccessibleText("Meadow grid. Arrow keys move the cursor; Enter selects; Alt and arrows move the selected object.");
         StackPane field=new StackPane(grid);field.setPadding(new Insets(16));field.setAlignment(Pos.CENTER);
         scroll.setContent(field);scroll.setFitToHeight(true);scroll.setFitToWidth(true);scroll.setPannable(true); setCenter(scroll);
@@ -39,7 +39,7 @@ final class GridView extends BorderPane {
         scroll.viewportBoundsProperty().addListener((o,a,b)->{if(!manualZoom)fit();});
         scroll.addEventFilter(ScrollEvent.SCROLL,e->{if(e.isControlDown()){manualZoom=true;zoom.setValue(zoom.getValue()+Math.signum(e.getDeltaY())*4);e.consume();}});
         vm.snapshot.addListener((o,a,b)->{if(a!=null&&b!=null&&!a.state().grove().id().equals(b.state().grove().id()))manualZoom=false;render();if(!manualZoom)fit();if(a!=null&&b!=null&&a.state().grove().id().equals(b.state().grove().id()))animateChanges(a.state(),b.state());}); vm.matches.addListener((o,a,b)->render());
-        vm.selection.addListener((o,a,b)->{render();if(b!=null){Position p=vm.position(b);if(p!=null){cursor=p;Node tile=tiles.get(p);Theme.pulse(tile);reveal(p);}}});
+        vm.selection.addListener((o,a,b)->{if(b!=null){Position p=vm.position(b);if(p!=null){cursor=p;Theme.pulse(tiles.get(p));reveal(p);}}updateHighlights();});
         grid.setOnKeyPressed(this::key);render();
     }
     private void fit() {
@@ -69,7 +69,7 @@ final class GridView extends BorderPane {
             String text=c!=null?c.name()+" · "+Theme.typeName(c.spiritType()):h!=null?h.name()+" · "+h.residentIds().size()+"/2 residents":"Empty tile";
             tile.setAccessibleText(text+" at "+EditorViewModel.tile(p));Tooltip.install(tile,new Tooltip(text+"\nTile "+EditorViewModel.tile(p)));
             tile.setOnMouseEntered(e->coordinates.setText("Tile "+EditorViewModel.tile(p)+" · "+text));
-            tile.setOnMouseClicked(e->{cursor=p;vm.selection.set(id);grid.requestFocus();render();});
+            tile.setOnMouseClicked(e->{cursor=p;vm.selection.set(id);grid.requestFocus();updateHighlights();});
             if(id!=null)DragSupport.source(tile,vm,()->(c!=null?"creature:":"house:")+id.toHexString());
             tile.setOnDragOver(e->{if(vm.writable()&&DragSupport.payload(e.getDragboard())!=null){
                 e.acceptTransferModes(TransferMode.COPY_OR_MOVE);tile.getStyleClass().removeAll("drop-valid","drop-occupied");
@@ -84,6 +84,15 @@ final class GridView extends BorderPane {
             tiles.put(p,tile);grid.add(tile,x,y);
         }
         if(state.creatures().isEmpty()&&state.houses().isEmpty())coordinates.setText("Drag a Whimkin onto the meadow");
+    }
+    /** Focus, selection and cursor changes must never detach an active mouse/drag target. */
+    private void updateHighlights() {
+        Position selected=vm.position(vm.selection.get());
+        tiles.forEach((position,tile)->{
+            tile.getStyleClass().removeAll("cursor-tile","selected-tile");
+            if(position.equals(cursor)&&grid.isFocused())tile.getStyleClass().add("cursor-tile");
+            if(position.equals(selected))tile.getStyleClass().add("selected-tile");
+        });
     }
     private void animateChanges(whimkin.dto.GroveState old,whimkin.dto.GroveState current){
         if(!Theme.MOTION)return;
@@ -121,7 +130,7 @@ final class GridView extends BorderPane {
                 Position old=vm.position(vm.selection.get());int x=old.x()+dx,y=old.y()+dy;
                 if(x<0||y<0)controller.message.accept("Tile coordinates must be non-negative.");
                 else controller.move(vm.selection.get(),new Position(x,y));
-            }else{cursor=new Position(Math.max(0,Math.min(vm.state().grove().width()-1,cursor.x()+dx)),Math.max(0,Math.min(vm.state().grove().height()-1,cursor.y()+dy)));render();reveal(cursor);coordinates.setText("Tile "+EditorViewModel.tile(cursor));}
+            }else{cursor=new Position(Math.max(0,Math.min(vm.state().grove().width()-1,cursor.x()+dx)),Math.max(0,Math.min(vm.state().grove().height()-1,cursor.y()+dy)));updateHighlights();reveal(cursor);coordinates.setText("Tile "+EditorViewModel.tile(cursor));}
             e.consume();
         }else if(e.getCode()==KeyCode.ENTER){
             ObjectId id=vm.state().creatures().stream().filter(c->c.position().equals(cursor)).map(Creature::id).findFirst()

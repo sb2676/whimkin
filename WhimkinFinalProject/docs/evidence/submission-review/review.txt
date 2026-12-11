@@ -1,0 +1,44 @@
+Submission readiness review - 2026-12-11
+Baseline: C:\Users\bebko\Downloads\Whimkin_Revised_Project_Proposal.pdf (all five pages)
+
+VERDICT
+Core database requirements are substantially implemented. Resolve the reproducible native GUI drag defect and reconcile the proposal differences before presenting the final GUI as complete.
+
+LATEST VERIFICATION
+Command: mvn -B -Pgui verify
+WHIMKIN_LIVE_TESTS=true; WHIMKIN_GUI_LIVE_TESTS=true
+MongoDB: whimkin_submission_review_test on localhost:27017
+Redis: localhost:6379 database 7
+Result: 74 tests, zero failures, zero errors, zero skips; BUILD SUCCESS.
+The live tests use separate test data and clean their created groves after success.
+The GUI workflow exercises production forms, keyboard events and controller calls. It does not synthesize operating-system dragboards.
+
+REPRODUCED NATIVE GUI DEFECT
+Used a temporary launcher under target/proposal-review to open the unchanged production EditorView and EditorController against separately seeded MongoDB database whimkin_submission_gui_test and Redis database 8.
+1. Open Fern Grove in the isolated review window.
+2. Click Ember at (0,0), selecting it and focusing the grid.
+3. Drag Ember from (0,0) to the empty tile (4,1).
+Observed: Ember remains at (0,0), destination stays empty, and JavaFX raises:
+java.lang.IllegalStateException: Cannot start drag and drop on node that is not in scene
+  at javafx.scene.Node.startDragAndDrop(Node.java:2606)
+  at whimkin.ui.DragSupport.lambda$source$0(DragSupport.java:14)
+GridView.java:30 redraws/replaces the grid on focus changes. This can detach the gesture source before DragSupport starts its native dragboard.
+The defect was not fixed as part of this review.
+The isolated review window was closed and only its three newly seeded sample groves were deleted through the CLI; regular user data was untouched.
+
+REQUIREMENT COVERAGE
+Implemented: Java / JavaFX / MongoDB Java driver / Jedis; authoritative MongoDB records; all three proposed collections and linked/nested fields; four spirit types; independent editable body color and shape; original shape-based artwork; grove and object CRUD; shared creature/house occupancy and bounds; expected-position conditional moves; two same-grove residents per house and one house per creature; assignment cleanup; grove cascade deletion; name-prefix search; spirit filtering; unassigned lookup; per-grove and all-grove statistics; occupancy / vacant capacity; specified compound and building indexes; explain execution statistics; three editable seed groves with validated bounds, unique positions and references; Redis cache JSON/TTL/invalidation; startup and explicit Redis reconstruction; guarded latest-house-placement undo; setup, seed, architecture, query, test and demo documentation.
+Statistics remain available through CLI stats, stats-all and occupancy after removal of inspector counters.
+
+PROPOSAL DIFFERENCES
+1. Proposal page 3 specifies a Redis list at undo:<villageId>. JedisStores currently stores a JSON string using SET / GET. Latest-placement behavior is implemented, but the promised Redis data type differs. Align the implementation or obtain acceptance for/document the deviation.
+2. Proposal page 2 promises release of a destination reservation when MongoDB definitively rejects a move. CreatureService / HouseService currently block the grove and retain reservations until recovery for all failed writes, including an unmatched conditional update. This is conservative and recoverable, but differs from the stated rollback policy.
+3. Recovery clears malformed/stale undo entries while preserving valid entries; clarify this detail if describing recovery as clearing all undo history.
+
+SUBMISSION PACKAGING
+Source, pom.xml, compose.yaml, README, setup/seed guidance, architecture, query/index examples and preserved test evidence are present.
+Use JDK 25 and the gui Maven profile for the desktop build. Close the app before a clean rebuild.
+Include current src/gui resources and tests along with src/main and src/test. Exclude target, IDE files and secrets.
+Some current GUI/documentation changes are uncommitted; include them in the submitted working-tree archive or commit/push them if submission is by repository URL.
+Preserved screenshots predate the final panel placement changes; refresh final GUI screenshots after fixing native drag.
+A demo walkthrough exists. No slide deck or course-specific submission rubric was present in the inspected project; exact upload format and presentation requirements cannot be certified from the proposal alone.
